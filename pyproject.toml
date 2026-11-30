@@ -15,6 +15,7 @@ dependencies = [
 dev = [
     "fastapi[standard]>=0.165.0",
     "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
     "python-dotenv>=1.2.4",
 ]
 
@@ -28,3 +29,7 @@ packages = ["src/kapso"]
 
 [tool.fastapi]
 entrypoint = "examples.fastapi_receiver:app"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
