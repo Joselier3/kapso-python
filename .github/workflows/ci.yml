@@ -21,6 +21,8 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
+      # The sync client is generated from the async source; fail if someone edited one without the other.
+      - run: uv run python scripts/unasync.py --check
 
   test:
     runs-on: ubuntu-latest
