@@ -37,11 +37,11 @@ Works with any web framework: `verify` and `parse` take the raw body bytes and h
 
 ## Example: FastAPI receiver
 
-[`examples/fastapi_receiver.py`](examples/fastapi_receiver.py) is a minimal app that verifies, parses and logs deliveries.
+[`examples/fastapi_receiver.py`](examples/fastapi_receiver.py) is a minimal app that verifies, parses and logs deliveries, and replies "Hola, mundo!" to each inbound message (after answering the webhook, via a background task).
 
 ```bash
 uv sync
-cp .env.example .env          # fill in WEBHOOK_SECRET
+cp .env.example .env          # fill in WEBHOOK_SECRET and KAPSO_API_KEY
 uv run fastapi dev            # http://127.0.0.1:8000
 ngrok http 8000               # public URL for Kapso
 ```
