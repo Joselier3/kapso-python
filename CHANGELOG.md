@@ -6,6 +6,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.0a4] - 2026-11-30
+
+### Added
+- Send every common message type: `send_image`, `send_video`, `send_audio` (with `voice=True` for
+  voice notes), `send_document`, `send_sticker`, `send_location`, `send_contacts`, `send_reaction`,
+  `send_buttons`, `send_list`, `send_cta_url`, `send_location_request`, `send_flow`,
+  `send_template`, plus `send_raw` for anything else.
+- `mark_read(..., typing=True)` and `reply_text(msg, body, quote=...)`.
+- Send to a BSUID or straight to `msg.sender`: a BSUID goes in Meta's `recipient` field, and a
+  `Sender` sends both its phone number and its BSUID.
+- `reply_to=` on every send except reactions and templates: the message shows as a reply to an
+  earlier one.
+- `client.media.upload()`: bytes, a path or an open file, MIME type guessed from the name.
+- `KapsoSyncClient`: the same API without async, generated from the async client.
+- Input models for interactive messages and contact cards: `Button`, `ListRow`, `ListSection`,
+  `MediaHeader`, `ContactCard`, `ContactPhone`. They check WhatsApp's limits on creation.
+- Requests send a `User-Agent: kapso-python/<version>` header.
+
+### Changed
+- **Breaking:** `send_text()` returns a `SendResult` (`message_id`, `status`, `wa_id`, `user_id`)
+  instead of the WAMID string. Use `result.message_id`.
+- **Breaking:** invalid input (an empty or too-long text, a 4th button, ...) raises `ValueError`
+  before any request instead of an API error.
+- Sent messages include `"recipient_type": "individual"`, as in Kapso's examples.
+- The example receiver marks messages read, replies with `reply_text` (so BSUID-only senders get
+  an answer too) and logs only status, code and request ID for failed calls.
+
 ## [0.1.0a3] - 2026-11-30
 
 ### Added

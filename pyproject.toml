@@ -1,7 +1,7 @@
 [project]
 name = "kapso-python"
-version = "0.1.0a3"
-description = "Unofficial Python SDK for Kapso (WhatsApp Business): webhooks, typed payloads and an async API client."
+version = "0.1.0a4"
+description = "Unofficial Python SDK for Kapso (WhatsApp Business): webhooks, typed payloads, and async and sync clients for sending."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -55,7 +55,7 @@ packages = ["src/kapso"]
 [tool.hatch.build.targets.sdist]
 # Source release: the package, its tests and docs (pyproject.toml is always included).
 include = ["src/kapso", "tests/*.py", "tests/fixtures/docs", "tests/fixtures/public",
-    "scripts/sanitize_fixture.py", "README.md", "CHANGELOG.md", "LICENSE"]
+    "scripts/sanitize_fixture.py", "scripts/unasync.py", "README.md", "CHANGELOG.md", "LICENSE"]
 
 [tool.fastapi]
 entrypoint = "examples.fastapi_receiver:app"
