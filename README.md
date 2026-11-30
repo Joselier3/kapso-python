@@ -1,9 +1,15 @@
 # kapso-python
 
+[![CI](https://github.com/Joselier3/kapso-python/actions/workflows/ci.yml/badge.svg)](https://github.com/Joselier3/kapso-python/actions/workflows/ci.yml)
+
 A Python SDK for [Kapso](https://kapso.ai) (WhatsApp Business), built from real webhook traffic.
 
 > Unofficial, community-built: not affiliated with or endorsed by Kapso.
-> Early and learning-driven. Not on PyPI yet; the API will change.
+> Early and learning-driven (alpha): the API will change.
+
+```bash
+uv add "kapso-python @ git+https://github.com/Joselier3/kapso-python"   # until the first PyPI release
+```
 
 ```python
 import kapso
@@ -50,13 +56,18 @@ In Kapso, add a WhatsApp webhook on your phone number pointing at `https://<your
 
 The example saves each verified delivery to `tests/fixtures/` (gitignored) so real payloads can be replayed in tests.
 
-## Tests
+## Development
 
 ```bash
-uv run pytest -q
+uv sync
+uv run pytest -q              # tests
+uv run ruff check .           # lint
+uv run ruff format .          # format
 ```
 
-Tests that need real captured payloads skip when those files are missing. Captures contain phone numbers and message text, so they are never committed.
+Tests that need real captured payloads skip when those files are missing. Captures contain phone numbers and message text, so they are never committed. CI runs lint and tests on Python 3.11 to 3.14 and checks that the built wheel imports.
+
+Releases: bump `version` in `pyproject.toml`, update `CHANGELOG.md`, then publish a GitHub release tagged `v<version>`; the release workflow publishes to PyPI.
 
 ## License
 
