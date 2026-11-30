@@ -1,0 +1,25 @@
+[project]
+name = "kapso-python"
+version = "0.1.0"
+description = "Python SDK for Kapso (WhatsApp): webhook verification, typed payloads, parsing. Early, learning-driven."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi[standard]>=0.165.0",
+    "httpx>=0.28.1",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+    "uvicorn>=0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.fastapi]
+entrypoint = "kapso_python.main:app"
