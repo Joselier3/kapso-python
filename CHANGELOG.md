@@ -6,6 +6,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- `parse_event()`: every Kapso WhatsApp webhook event as a typed object (`MessagesReceived`,
+  `StatusUpdate`, `ConversationEvent`, `ConversationInactive`, `ContactIdentityChanged`,
+  `MarketingPreferenceChanged`, `ThreadOwnershipChanged`, `ThreadStandby`, `UnknownEvent`), and
+  `WebhookHeaders` to read Kapso's headers case-insensitively.
+- Typed message content: `InboundMessage.content` is `Text`, `MediaMessage`, `Location`, `Contacts`,
+  `InteractiveReply`, `FlowReply`, `QuickReply`, `Reaction` or `Unknown`.
+- `InboundMessage.sender`, `reply_to`, `forwarded`, `referral`, `is_new_conversation` and `dedup_key`.
+- `client.media.download()` with a size cap, SHA-256 check and a fallback download URL;
+  `MediaTooLarge` and `MediaChecksumMismatch`.
+- `UnsupportedPayloadVersion` for webhooks still on payload v1.
+
+### Changed
+- Wire models accept every payload Kapso documents: fields Kapso can omit are optional, and
+  unknown keys are kept in `model_extra` instead of dropped.
+- `InboundMessage.text` is the voice-note transcript for audio, and the option's title for
+  button and list replies.
+- `parse()` also drops passive messages (handled by another app on Meta Business Agent numbers).
+- `InboundMessage.sender_phone`, `sender_user_id` and `contact_name` are now read-only properties
+  over `sender` (still in `model_dump()`); construct with `sender=Sender(...)` instead.
+- `repr()` of `InboundMessage` no longer shows `text`.
+- `KapsoError.status_code` is `None` for errors raised on the client side. Network errors now
+  raise `KapsoError` instead of raw `httpx` exceptions.
+- Validation errors no longer echo the payload (`hide_input_in_errors`), so logging one can't leak
+  phone numbers or message text.
+- Internals of `kapso.webhooks.parse` moved: `to_text` and `to_media` now live in
+  `kapso.webhooks.content` and take a `Content` and a wire `Message`; `normalize` was removed.
+  Import from `kapso` instead: the module layout is not public API.
+- `InboundMessage(...)` requires `content=` and `sender=` when built by hand.
+
 ## [0.1.0a2] - 2026-11-30
 
 ### Fixed
