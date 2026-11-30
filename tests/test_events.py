@@ -77,7 +77,7 @@ def test_sent_without_statuses_array():
     body = json.loads(doc("whatsapp.message.sent")[0])
     del body["message"]["kapso"]["statuses"]
     ev = parse_event(json.dumps(body), {"x-webhook-event": "whatsapp.message.sent"})
-    assert ev == StatusUpdate.model_validate(ev.model_dump())
+    assert isinstance(ev, StatusUpdate)
     assert (ev.status, ev.dedup_key, ev.errors) == ("sent", "wamid.456:sent", [])
 
 
@@ -244,3 +244,30 @@ def test_event_reprs_hide_personal_data():
         text = repr(event(name))
         for secret in ("15551234567", "John Doe", "@testusername", "Thanks!"):
             assert secret not in text, (name, secret)
+
+
+def test_events_keep_the_wire_payload_with_unmodeled_fields():
+    raw, headers = doc("whatsapp.conversation.ended")
+    body = json.loads(raw)
+    body["brand_new_field"] = {"x": 1}
+    ev = parse_event(json.dumps(body), headers)
+    assert ev.raw.model_extra["brand_new_field"] == {"x": 1}
+    assert "brand_new_field" not in repr(ev)
+
+
+def test_marketing_detail_is_kept():
+    ev = event("whatsapp.contact.marketing_preference_changed")
+    assert ev.detail == "User requested to stop marketing messages"
+
+
+def test_malformed_batch_size_header_is_ignored():
+    assert WebhookHeaders.from_mapping({"x-batch-size": "²"}).batch_size is None
+    assert WebhookHeaders.from_mapping({"x-batch-size": "abc"}).batch_size is None
+
+
+def test_message_without_kapso_block_is_still_received():
+    raw, headers = doc("whatsapp.message.received")
+    body = json.loads(raw)
+    del body["message"]["kapso"]
+    [msg] = parse_event(json.dumps(body), headers).messages
+    assert msg.text == "Hello"

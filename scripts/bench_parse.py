@@ -15,6 +15,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from kapso import MessagesReceived, UnknownEvent, parse_event
+from kapso.webhooks.payloads import wire_model_for
 
 FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
 
@@ -59,7 +60,7 @@ def check() -> int:
             print(f"FAIL {name}: {type(e).__name__}")
             failures += 1
             continue
-        if isinstance(event, UnknownEvent) and headers.get("x-webhook-event"):
+        if isinstance(event, UnknownEvent) and wire_model_for(headers.get("x-webhook-event")):
             print(f"FAIL {name}: known event parsed as UnknownEvent")
             failures += 1
         for msg in event.messages if isinstance(event, MessagesReceived) else []:

@@ -34,7 +34,7 @@ async with kapso.KapsoClient(api_key) as client:
 - **`client.media.download()`**: the bytes of inbound media, capped in size, checked against WhatsApp's SHA-256, with a fallback to a fresh download URL when Kapso's copy fails.
 - **`KapsoClient`**: async client (httpx). `client.messages.send_text(...)` returns the new message's WAMID; API errors raise `KapsoError` with `status_code`, `code` and Kapso's message, never the API key.
 
-Works with any web framework: `verify`, `parse` and `parse_event` take the raw body bytes and the headers.
+Works with any web framework. All three take the raw body bytes: `verify(raw_body, signature, secret)`, `parse(raw_body, event_name)` and `parse_event(raw_body, headers)`.
 
 ## Receiving webhooks
 

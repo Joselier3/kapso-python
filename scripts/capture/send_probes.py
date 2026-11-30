@@ -81,7 +81,8 @@ def latest_received() -> tuple[str | None, str | None]:
             continue
         body = json.loads(body_path.read_bytes())
         item = body["data"][0] if body.get("batch") else body
-        return item["message"].get("from"), item["phone_number_id"]
+        sender = item["message"].get("from") or item.get("conversation", {}).get("phone_number")
+        return sender, item["phone_number_id"]
     return None, None
 
 

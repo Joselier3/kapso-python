@@ -57,9 +57,9 @@ def is_actionable(event: MessageEvent) -> bool:
     copied in when a number connects) and passive messages (another app handles them) must not
     trigger a reply."""
     kapso = event.message.kapso
-    if kapso is None:
-        return False
-    return kapso.direction == "inbound" and kapso.origin != "history_sync" and not kapso.passive
+    if kapso is None:  # the event name already says it was received
+        return True
+    return kapso.direction != "outbound" and kapso.origin != "history_sync" and not kapso.passive
 
 
 def to_inbound(event: MessageEvent) -> InboundMessage:
@@ -103,8 +103,8 @@ def to_inbound(event: MessageEvent) -> InboundMessage:
 # --- one builder per event family -----------------------------------------------------------
 
 
-def _base(h: WebhookHeaders, phone_number_id: str | None) -> dict[str, Any]:
-    return {"name": h.event, "delivery_id": h.delivery_id, "phone_number_id": phone_number_id}
+def _base(h: WebhookHeaders, phone_number_id: str | None, raw: Any = None) -> dict[str, Any]:
+    return {"name": h.event, "delivery_id": h.delivery_id, "phone_number_id": phone_number_id, "raw": raw}
 
 
 def _received(h: WebhookHeaders, payload: MessageEvent | MessageReceivedBatch) -> MessagesReceived:
@@ -113,13 +113,13 @@ def _received(h: WebhookHeaders, payload: MessageEvent | MessageReceivedBatch) -
         phone_number_id = items[0].phone_number_id if items else None
         batch_info = BatchInfo(**info.model_dump(include=set(BatchInfo.model_fields))) if info else None
         return MessagesReceived(
-            **_base(h, phone_number_id),
+            **_base(h, phone_number_id, payload),
             messages=[to_inbound(e) for e in items if is_actionable(e)],
             batch=True,
             batch_info=batch_info,
         )
     return MessagesReceived(
-        **_base(h, payload.phone_number_id),
+        **_base(h, payload.phone_number_id, payload),
         messages=[to_inbound(payload)] if is_actionable(payload) else [],
         batch=h.batch,
     )
@@ -136,7 +136,7 @@ def _status(h: WebhookHeaders, payload: MessageEvent) -> StatusUpdate:
     entry = _status_entry(kapso.statuses if kapso else [], status)
     pricing = entry.pricing if entry else None
     return StatusUpdate(
-        **_base(h, payload.phone_number_id),
+        **_base(h, payload.phone_number_id, payload),
         status=status,
         message_id=message.id,
         message_type=message.type,
@@ -173,13 +173,13 @@ def _conversation_fields(payload: ConversationPayload) -> dict[str, Any]:
 
 
 def _conversation(h: WebhookHeaders, payload: ConversationPayload) -> ConversationEvent:
-    return ConversationEvent(**_base(h, payload.phone_number_id), **_conversation_fields(payload))
+    return ConversationEvent(**_base(h, payload.phone_number_id, payload), **_conversation_fields(payload))
 
 
 def _inactive(h: WebhookHeaders, payload: ConversationInactivePayload) -> ConversationInactive:
     since = payload.since_message
     return ConversationInactive(
-        **_base(h, payload.phone_number_id),
+        **_base(h, payload.phone_number_id, payload),
         **_conversation_fields(payload),
         inactive_minutes=payload.inactivity.minutes if payload.inactivity else None,
         since_message_id=since.whatsapp_message_id if since else None,
@@ -189,7 +189,7 @@ def _inactive(h: WebhookHeaders, payload: ConversationInactivePayload) -> Conver
 def _identity(h: WebhookHeaders, payload: ContactIdentityPayload) -> ContactIdentityChanged:
     c, prev = payload.contact, payload.previous
     return ContactIdentityChanged(
-        **_base(h, payload.phone_number_id),
+        **_base(h, payload.phone_number_id, payload),
         contact_id=c.id,
         phone=c.wa_id,
         user_id=c.business_scoped_user_id,
@@ -203,11 +203,12 @@ def _identity(h: WebhookHeaders, payload: ContactIdentityPayload) -> ContactIden
 def _marketing(h: WebhookHeaders, payload: MarketingPreferencePayload) -> MarketingPreferenceChanged:
     c, pref = payload.contact, payload.marketing_preference
     return MarketingPreferenceChanged(
-        **_base(h, payload.phone_number_id),
+        **_base(h, payload.phone_number_id, payload),
         contact_id=c.id,
         phone=c.wa_id,
         status=pref.status,
         previous_status=pref.previous_status,
+        detail=pref.detail,
         occurred_at=pref.occurred_at,
         sequence=pref.sequence,
     )
@@ -216,7 +217,7 @@ def _marketing(h: WebhookHeaders, payload: MarketingPreferencePayload) -> Market
 def _ownership(h: WebhookHeaders, payload: ThreadOwnershipPayload) -> ThreadOwnershipChanged:
     t = payload.thread
     return ThreadOwnershipChanged(
-        **_base(h, payload.phone_number_id),
+        **_base(h, payload.phone_number_id, payload),
         conversation_id=payload.conversation.id,
         thread_id=t.id,
         event_id=t.event_id,
@@ -231,7 +232,7 @@ def _ownership(h: WebhookHeaders, payload: ThreadOwnershipPayload) -> ThreadOwne
 
 def _standby(h: WebhookHeaders, payload: ThreadStandbyPayload) -> ThreadStandby:
     return ThreadStandby(
-        **_base(h, payload.phone_number_id),
+        **_base(h, payload.phone_number_id, payload),
         kind=payload.standby.kind,
         status=payload.standby.status,
         message_id=payload.message.id,
@@ -259,7 +260,8 @@ def _unknown(h: WebhookHeaders, raw_body: bytes) -> UnknownEvent:
     except ValueError:
         body = None
     phone_number_id = body.get("phone_number_id") if isinstance(body, dict) else None
-    return UnknownEvent(**_base(h, phone_number_id if isinstance(phone_number_id, str) else None), body=body)
+    pnid = phone_number_id if isinstance(phone_number_id, str) else None
+    return UnknownEvent(**_base(h, pnid, body), body=body)
 
 
 # --- public API ------------------------------------------------------------------------------

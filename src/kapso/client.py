@@ -85,7 +85,10 @@ class KapsoClient:
             raise KapsoError(None, f"request failed: {type(e).__name__}") from None
         if not res.is_success:
             raise _error_from_response(res)
-        return res.json()
+        try:
+            return res.json()
+        except ValueError:
+            raise KapsoError(res.status_code, "response body is not valid JSON") from None
 
     async def _meta_request(
         self, method: str, path: str, *, json: Any = None, params: dict[str, str] | None = None
