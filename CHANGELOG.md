@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.0a3] - 2026-11-30
+
 ### Added
 - `parse_event()`: every Kapso WhatsApp webhook event as a typed object (`MessagesReceived`,
   `StatusUpdate`, `ConversationEvent`, `ConversationInactive`, `ContactIdentityChanged`,
