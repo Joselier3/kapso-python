@@ -57,7 +57,7 @@ def make_client(status: int, body=None, *, text: str | None = None):
 async def test_send_text_success():
     client, requests = make_client(200, SUCCESS)
 
-    wamid = await client.send_text(PHONE_NUMBER_ID, TO, "hola")
+    wamid = await client.messages.send_text(PHONE_NUMBER_ID, TO, "hola")
 
     assert wamid == WAMID
     [req] = requests  # exactly one request
@@ -79,7 +79,7 @@ async def test_custom_base_url():
     )
     client = KapsoClient(API_KEY, base_url="http://localhost:9999", http_client=http)
 
-    await client.send_text(PHONE_NUMBER_ID, TO, "hola")
+    await client.messages.send_text(PHONE_NUMBER_ID, TO, "hola")
 
     assert str(requests[0].url).startswith("http://localhost:9999/meta/whatsapp/")
 
@@ -88,7 +88,7 @@ async def test_meta_error_object():
     client, _ = make_client(422, WINDOW_EXPIRED)
 
     with pytest.raises(KapsoError) as exc_info:
-        await client.send_text(PHONE_NUMBER_ID, TO, "hola")
+        await client.messages.send_text(PHONE_NUMBER_ID, TO, "hola")
 
     err = exc_info.value
     assert err.status_code == 422
@@ -101,7 +101,7 @@ async def test_kapso_error_string():
     client, _ = make_client(409, IN_FLIGHT)
 
     with pytest.raises(KapsoError) as exc_info:
-        await client.send_text(PHONE_NUMBER_ID, TO, "hola")
+        await client.messages.send_text(PHONE_NUMBER_ID, TO, "hola")
 
     assert exc_info.value.status_code == 409
     assert "in-flight" in str(exc_info.value)
@@ -112,7 +112,7 @@ async def test_non_json_error_body():
     client, _ = make_client(502, text="<html>Bad Gateway</html>")
 
     with pytest.raises(KapsoError) as exc_info:
-        await client.send_text(PHONE_NUMBER_ID, TO, "hola")
+        await client.messages.send_text(PHONE_NUMBER_ID, TO, "hola")
 
     assert exc_info.value.status_code == 502
 
@@ -121,7 +121,7 @@ async def test_unauthorized_does_not_leak_key():
     client, _ = make_client(401, {"error": {"message": "Invalid API key", "code": 401}})
 
     with pytest.raises(KapsoError) as exc_info:
-        await client.send_text(PHONE_NUMBER_ID, TO, "hola")
+        await client.messages.send_text(PHONE_NUMBER_ID, TO, "hola")
 
     assert exc_info.value.status_code == 401
     assert API_KEY not in str(exc_info.value)

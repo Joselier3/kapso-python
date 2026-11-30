@@ -8,9 +8,8 @@ parse(raw_body, event)
   5. to_inbound    -> flatten each one into an InboundMessage
 """
 
-from kapso.models import (
-    InboundMessage,
-    Media,
+from kapso.types import InboundMessage, Media
+from kapso.webhooks.payloads import (
     MessageEvent,
     MessagePayload,
     MessageReceivedBatch,

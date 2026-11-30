@@ -4,8 +4,8 @@ Every message event (received, sent, delivered, read, failed) has the same singl
 body: `MessageEvent`. Only `whatsapp.message.received` can also arrive batched (buffering on).
 The event name itself is only in the `x-webhook-event` header (and in a batch's `type`).
 
-Only the adapter imports the wire models. The rest of the app works with `InboundMessage`
-(bottom of this file), which `parse()` builds.
+Only the webhook code imports these. The rest of the app works with `kapso.InboundMessage`
+(kapso/types.py), which `parse()` builds.
 Unknown keys are ignored (Pydantic's default), so new Kapso fields don't break validation.
 """
 
@@ -182,57 +182,3 @@ MessagePayload = Annotated[
 
 # `payload_adapter.validate_json(raw_bytes)` returns a MessageReceivedBatch or a MessageEvent.
 payload_adapter: TypeAdapter[MessagePayload] = TypeAdapter(MessagePayload)
-
-
-# --- send message response (POST /meta/whatsapp/v24.0/{phone_number_id}/messages) -------
-
-
-class SentContact(BaseModel):
-    input: str  # the `to` (or `recipient`) we sent
-    wa_id: str | None = None  # normalized phone number; absent when sending to a BSUID
-    user_id: str | None = None  # BSUID, when sending to one
-
-
-class SentMessage(BaseModel):
-    id: str  # the new message's WAMID
-    message_status: str | None = None
-
-
-class SendMessageResponse(BaseModel):
-    messaging_product: str
-    contacts: list[SentContact] = []
-    messages: list[SentMessage]
-
-
-# --- domain types: what the app works with ----------------------------------------------
-
-
-class Media(BaseModel):
-    """A reference to a file, not the file. Download it only when the agent needs it."""
-
-    model_config = ConfigDict(frozen=True)
-
-    url: str = Field(repr=False)  # Kapso's copy; works without auth, so keep it out of logs
-    mime_type: str | None = None
-    filename: str | None = None
-    size: int | None = None  # bytes
-    media_id: str | None = None  # Meta's ID: fallback if Kapso's copy fails
-    sha256: str | None = None  # to check the download
-
-
-class InboundMessage(BaseModel):
-    """One message a user sent to the business number, flattened from Kapso's payload."""
-
-    model_config = ConfigDict(frozen=True)
-
-    message_id: str  # WAMID: stable across retries, use it to dedupe
-    timestamp: datetime
-    type: str  # "text", "image", "document", "audio", ...
-    conversation_id: str  # Kapso's conversation; a new one opens after a closed one
-    phone_number_id: str  # the business number that received it
-    sender_phone: str | None  # can be missing (BSUID)
-    sender_user_id: str | None  # business-scoped user ID
-    contact_name: str | None
-    text: str | None  # what the user typed: the text body, or the caption on media
-    media: Media | None
-    raw: MessageEvent = Field(repr=False)  # escape hatch to every field Kapso sent

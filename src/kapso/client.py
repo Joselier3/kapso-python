@@ -1,7 +1,9 @@
+from typing import Any
+
 import httpx
 
 from kapso.errors import KapsoError
-from kapso.models import SendMessageResponse
+from kapso.messages.resource import Messages
 
 META_API_VERSION = "v24.0"
 
@@ -38,6 +40,12 @@ def _error_from_response(res: httpx.Response) -> KapsoError:
 
 
 class KapsoClient:
+    """Async client for the Kapso API.
+
+    Holds what every call shares (API key, base URL, one HTTP connection pool) and exposes
+    the API by area: `kapso.messages.send_text(...)`.
+    """
+
     def __init__(
         self,
         api_key: str,
@@ -50,6 +58,8 @@ class KapsoClient:
         self._own_http = http_client is None
         self._http = http_client or httpx.AsyncClient(timeout=10.0)
 
+        self.messages = Messages(self)
+
     async def __aenter__(self) -> "KapsoClient":
         return self
 
@@ -61,23 +71,14 @@ class KapsoClient:
         if self._own_http:
             await self._http.aclose()
 
-    async def send_text(self, phone_number_id: str, to: str, body: str) -> str:
-        """Send a WhatsApp text. Returns the new message's WAMID."""
-        payload = {
-            "messaging_product": "whatsapp",
-            "to": to,
-            "type": "text",
-            "text": {"body": body},
-        }
-        return await self._send(phone_number_id, payload)
-
-    async def _send(self, phone_number_id: str, payload: dict) -> str:
-        """POST a message payload; return its WAMID or raise KapsoError."""
-        url = f"{self._base_url}/meta/whatsapp/{META_API_VERSION}/{phone_number_id}/messages"
-        res = await self._http.post(url, json=payload, headers=self._headers)
-
+    async def _request(self, method: str, path: str, *, json: Any = None) -> Any:
+        """Send one request to `base_url + path`. Return the parsed JSON body,
+        or raise KapsoError for any non-2xx response."""
+        res = await self._http.request(method, f"{self._base_url}{path}", json=json, headers=self._headers)
         if not res.is_success:
             raise _error_from_response(res)
+        return res.json()
 
-        parsed = SendMessageResponse.model_validate(res.json())
-        return parsed.messages[0].id
+    async def _meta_request(self, method: str, path: str, *, json: Any = None) -> Any:
+        """Meta proxy (`/meta/whatsapp/{version}/...`): messages, media, templates."""
+        return await self._request(method, f"/meta/whatsapp/{META_API_VERSION}{path}", json=json)

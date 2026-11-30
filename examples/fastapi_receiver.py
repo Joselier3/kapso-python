@@ -11,11 +11,10 @@ from fastapi import FastAPI, HTTPException, Request, status
 import json
 from datetime import datetime
 from pathlib import Path
-from kapso.webhooks import verify
 from dotenv import load_dotenv
 import logging
 import os
-from kapso.parse import parse
+from kapso import parse, verify
 
 load_dotenv()
 

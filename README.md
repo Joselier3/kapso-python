@@ -13,6 +13,9 @@ if not kapso.verify(raw_body, headers.get("x-webhook-signature"), secret):
 
 for msg in kapso.parse(raw_body, headers.get("x-webhook-event")):
     print(msg.message_id, msg.type, msg.text)
+
+async with kapso.KapsoClient(api_key) as client:
+    wamid = await client.messages.send_text(phone_number_id, to="15551234567", body="Hola!")
 ```
 
 ## What works today
@@ -21,13 +24,16 @@ for msg in kapso.parse(raw_body, headers.get("x-webhook-event")):
 - **Typed payloads**: Pydantic models for `whatsapp.message.*` webhooks, single and batched (buffering on), including media.
 - **`parse()`**: turns a verified delivery into a flat `list[InboundMessage]`. Batches are flattened, status events and outbound or imported-history messages are ignored, and media comes back as a reference (URL hidden from `repr`).
 
-Works with any web framework: both functions take the raw body bytes and header values.
+- **`KapsoClient`**: async client (httpx). `client.messages.send_text(...)` returns the new message's WAMID; API errors raise `KapsoError` with `status_code`, `code` and Kapso's message, never the API key.
+
+Works with any web framework: `verify` and `parse` take the raw body bytes and header values.
 
 ## Design
 
 - **Small core.** Runtime dependencies are `pydantic` and `httpx` only. Framework integrations will be optional extras.
 - **No hidden configuration.** The library never reads environment variables or `.env` files. Your app loads its secrets however it likes and passes them in.
 - **Distribution vs import name.** The project is `kapso-python`; you `import kapso`.
+- **Organized by API area.** `kapso/webhooks/` (receiving), `kapso/messages/` (sending), more as they're added; domain types in `kapso/types.py`. Import everything public from `kapso` itself: the internal layout may change.
 
 ## Example: FastAPI receiver
 

@@ -6,8 +6,8 @@ passed in explicitly by the application that uses it.
 
 from kapso.client import KapsoClient
 from kapso.errors import KapsoError
-from kapso.models import InboundMessage, Media
-from kapso.parse import parse
-from kapso.webhooks import verify
+from kapso.types import InboundMessage, Media
+from kapso.webhooks.parse import parse
+from kapso.webhooks.signature import verify
 
 __all__ = ["InboundMessage", "KapsoClient", "KapsoError", "Media", "parse", "verify"]

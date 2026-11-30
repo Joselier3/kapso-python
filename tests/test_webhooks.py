@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from kapso.webhooks import verify
+from kapso import verify
 import os
 
 import pytest
