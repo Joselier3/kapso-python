@@ -1,9 +1,18 @@
+"""`client.media`: upload files to send, download inbound media.
+
+`scripts/unasync.py` generates the sync version (`kapso/_sync/media.py`) from this file.
+"""
+
 import base64
 import hashlib
-from typing import TYPE_CHECKING
+import mimetypes
+import os
+from pathlib import Path
+from typing import TYPE_CHECKING, BinaryIO
 
 import httpx
 
+from kapso._http import path_segment
 from kapso.errors import KapsoError, MediaChecksumMismatch, MediaTooLarge
 from kapso.types import Media
 
@@ -11,13 +20,76 @@ if TYPE_CHECKING:
     from kapso.client import KapsoClient
 
 MAX_MEDIA_BYTES = 100_000_000  # WhatsApp's largest media (documents)
+# The types WhatsApp accepts, so the guess doesn't depend on the machine's mime.types.
+UPLOAD_TYPES = {
+    ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
+    ".mp4": "video/mp4", ".3gp": "video/3gpp",
+    ".aac": "audio/aac", ".amr": "audio/amr", ".mp3": "audio/mpeg", ".m4a": "audio/mp4",
+    ".ogg": "audio/ogg", ".opus": "audio/ogg",
+    ".pdf": "application/pdf", ".txt": "text/plain",
+    ".doc": "application/msword",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".xls": "application/vnd.ms-excel",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".ppt": "application/vnd.ms-powerpoint",
+    ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+}  # fmt: skip
+UPLOAD_TIMEOUT = 120.0  # seconds; the client's default (10 s) is too short for a large document
 
 
 class MediaResource:
-    """Inbound media. Used through the client: `await client.media.download(msg.media, ...)`."""
+    """Media. Used through the client: `await client.media.upload(...)`, `await client.media.download(...)`."""
 
     def __init__(self, client: "KapsoClient"):
         self._client = client
+
+    async def upload(
+        self,
+        phone_number_id: str,
+        file: bytes | str | os.PathLike[str] | BinaryIO,
+        *,
+        mime_type: str | None = None,
+        filename: str | None = None,
+        timeout: float = UPLOAD_TIMEOUT,
+    ) -> str:
+        """Upload a file to WhatsApp and return its media ID, for `send_image(..., media=media_id)` and
+        the other media sends. Meta keeps uploaded media for 30 days.
+
+        `file` is the bytes, a path, or an open binary file. `mime_type` is guessed from the
+        file name when not given (e.g. "application/pdf" for "quote.pdf"). For documents, pass
+        the name the user should see to `send_document(filename=...)` too: the upload's file
+        name isn't shown.
+        """
+        if isinstance(file, str) and file.startswith(("https://", "http://")):
+            raise ValueError("upload takes bytes, a path or an open file; pass a link straight to the send method")
+        if isinstance(file, (str, os.PathLike)):
+            path = Path(file)
+            filename = filename or path.name
+            if path.stat().st_size > MAX_MEDIA_BYTES:
+                raise ValueError(f"the file is larger than WhatsApp's {MAX_MEDIA_BYTES} byte limit")
+            content: bytes | BinaryIO = path.read_bytes()
+        elif isinstance(file, (bytes, bytearray)):
+            if len(file) > MAX_MEDIA_BYTES:
+                raise ValueError(f"the file is larger than WhatsApp's {MAX_MEDIA_BYTES} byte limit")
+            content = bytes(file)
+        else:
+            content = file
+            filename = filename or os.path.basename(getattr(file, "name", "") or "") or None
+        if not mime_type and filename:
+            mime_type = UPLOAD_TYPES.get(Path(filename).suffix.lower()) or mimetypes.guess_type(filename)[0]
+        if not mime_type:
+            raise ValueError("can't tell the file's type: pass mime_type (e.g. 'image/jpeg')")
+        info = await self._client._meta_request(
+            "POST",
+            f"/{path_segment(phone_number_id)}/media",
+            data={"messaging_product": "whatsapp", "type": mime_type},
+            files={"file": (filename or "upload", content, mime_type)},
+            timeout=timeout,
+        )
+        media_id = info.get("id") if isinstance(info, dict) else None
+        if not isinstance(media_id, str) or not media_id:
+            raise KapsoError(None, "unexpected response shape from the media upload endpoint")
+        return media_id
 
     async def download(self, media: Media, *, phone_number_id: str, max_bytes: int = MAX_MEDIA_BYTES) -> bytes:
         """The file's bytes.
@@ -48,8 +120,6 @@ class MediaResource:
 
     async def _fallback(self, media_id: str, phone_number_id: str, max_bytes: int, primary: KapsoError) -> bytes:
         try:
-            from kapso.client import path_segment  # runtime import: kapso.client imports this module
-
             info = await self._client._meta_request(
                 "GET", f"/{path_segment(media_id)}", params={"phone_number_id": phone_number_id}
             )

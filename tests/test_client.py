@@ -55,15 +55,18 @@ def make_client(status: int, body=None, *, text: str | None = None):
 async def test_send_text_success():
     client, requests = make_client(200, SUCCESS)
 
-    wamid = await client.messages.send_text(PHONE_NUMBER_ID, TO, "hola")
+    result = await client.messages.send_text(PHONE_NUMBER_ID, TO, "hola")
 
-    assert wamid == WAMID
+    assert result.message_id == WAMID
+    assert result.wa_id == TO
     [req] = requests  # exactly one request
     assert req.method == "POST"
     assert str(req.url) == f"https://api.kapso.ai/meta/whatsapp/v24.0/{PHONE_NUMBER_ID}/messages"
     assert req.headers["X-API-Key"] == API_KEY
+    assert req.headers["User-Agent"].startswith("kapso-python")
     assert json.loads(req.content) == {
         "messaging_product": "whatsapp",
+        "recipient_type": "individual",
         "to": TO,
         "type": "text",
         "text": {"body": "hola"},

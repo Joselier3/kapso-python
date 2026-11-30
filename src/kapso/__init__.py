@@ -6,6 +6,7 @@ passed in explicitly by the application that uses it.
 
 from kapso.client import KapsoClient
 from kapso.errors import KapsoError, MediaChecksumMismatch, MediaTooLarge
+from kapso.messages.types import Button, ContactCard, ContactPhone, ListRow, ListSection, MediaHeader, SendResult
 from kapso.types import (
     Contacts,
     Content,
@@ -43,7 +44,10 @@ from kapso.webhooks.signature import verify
 
 __all__ = [
     "BatchInfo",
+    "Button",
+    "ContactCard",
     "ContactIdentityChanged",
+    "ContactPhone",
     "Contacts",
     "Content",
     "ConversationEvent",
@@ -53,16 +57,20 @@ __all__ = [
     "InteractiveReply",
     "KapsoClient",
     "KapsoError",
+    "ListRow",
+    "ListSection",
     "Location",
     "MarketingPreferenceChanged",
     "Media",
     "MediaChecksumMismatch",
+    "MediaHeader",
     "MediaMessage",
     "MediaTooLarge",
     "MessagesReceived",
     "QuickReply",
     "Reaction",
     "Referral",
+    "SendResult",
     "Sender",
     "SharedContact",
     "StatusError",
