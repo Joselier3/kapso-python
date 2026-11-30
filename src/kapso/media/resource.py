@@ -48,7 +48,11 @@ class MediaResource:
 
     async def _fallback(self, media_id: str, phone_number_id: str, max_bytes: int, primary: KapsoError) -> bytes:
         try:
-            info = await self._client._meta_request("GET", f"/{media_id}", params={"phone_number_id": phone_number_id})
+            from kapso.client import path_segment  # runtime import: kapso.client imports this module
+
+            info = await self._client._meta_request(
+                "GET", f"/{path_segment(media_id)}", params={"phone_number_id": phone_number_id}
+            )
             url = info.get("download_url") if isinstance(info, dict) else None
             if not url:  # Meta's own `url` needs Meta's token: it would 401
                 raise KapsoError(None, "media metadata has no download_url")
