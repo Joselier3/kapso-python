@@ -2,6 +2,7 @@
 
 A Python SDK for [Kapso](https://kapso.ai) (WhatsApp Business), built from real webhook traffic.
 
+> Unofficial, community-built: not affiliated with or endorsed by Kapso.
 > Early and learning-driven. Not on PyPI yet; the API will change.
 
 ```python
@@ -50,3 +51,7 @@ uv run pytest -q
 ```
 
 Tests that need real captured payloads skip when those files are missing. Captures contain phone numbers and message text, so they are never committed.
+
+## License
+
+[MIT](LICENSE): free to use, modify and ship, including commercially.
