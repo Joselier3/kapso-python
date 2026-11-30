@@ -54,7 +54,8 @@ packages = ["src/kapso"]
 
 [tool.hatch.build.targets.sdist]
 # Source release: the package, its tests and docs (pyproject.toml is always included).
-include = ["src/kapso", "tests/*.py", "README.md", "CHANGELOG.md", "LICENSE"]
+include = ["src/kapso", "tests/*.py", "tests/fixtures/docs", "tests/fixtures/public",
+    "scripts/sanitize_fixture.py", "README.md", "CHANGELOG.md", "LICENSE"]
 
 [tool.fastapi]
 entrypoint = "examples.fastapi_receiver:app"
