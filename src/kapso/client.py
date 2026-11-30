@@ -3,6 +3,7 @@ from typing import Any
 import httpx
 
 from kapso.errors import KapsoError
+from kapso.media.resource import MediaResource
 from kapso.messages.resource import Messages
 
 META_API_VERSION = "v24.0"
@@ -59,6 +60,7 @@ class KapsoClient:
         self._http = http_client or httpx.AsyncClient(timeout=10.0)
 
         self.messages = Messages(self)
+        self.media = MediaResource(self)
 
     async def __aenter__(self) -> "KapsoClient":
         return self
@@ -71,14 +73,22 @@ class KapsoClient:
         if self._own_http:
             await self._http.aclose()
 
-    async def _request(self, method: str, path: str, *, json: Any = None) -> Any:
-        """Send one request to `base_url + path`. Return the parsed JSON body,
-        or raise KapsoError for any non-2xx response."""
-        res = await self._http.request(method, f"{self._base_url}{path}", json=json, headers=self._headers)
+    async def _request(self, method: str, path: str, *, json: Any = None, params: dict[str, str] | None = None) -> Any:
+        """Send one request to `base_url + path`. Return the parsed JSON body, or raise KapsoError
+        for any non-2xx response or network error (`status_code` None)."""
+        try:
+            res = await self._http.request(
+                method, f"{self._base_url}{path}", json=json, params=params, headers=self._headers
+            )
+        except (httpx.HTTPError, httpx.InvalidURL) as e:
+            # `from None`: httpx's exceptions carry the request (URL and headers, so the API key)
+            raise KapsoError(None, f"request failed: {type(e).__name__}") from None
         if not res.is_success:
             raise _error_from_response(res)
         return res.json()
 
-    async def _meta_request(self, method: str, path: str, *, json: Any = None) -> Any:
+    async def _meta_request(
+        self, method: str, path: str, *, json: Any = None, params: dict[str, str] | None = None
+    ) -> Any:
         """Meta proxy (`/meta/whatsapp/{version}/...`): messages, media, templates."""
-        return await self._request(method, f"/meta/whatsapp/{META_API_VERSION}{path}", json=json)
+        return await self._request(method, f"/meta/whatsapp/{META_API_VERSION}{path}", json=json, params=params)
