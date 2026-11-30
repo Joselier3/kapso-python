@@ -43,7 +43,7 @@ class ListSection(_Input):
     """A group of rows. `title` is required when a list has more than one section."""
 
     title: str | None = Field(default=None, min_length=1, max_length=24, repr=False)
-    rows: list[ListRow] = Field(min_length=1, max_length=10)
+    rows: tuple[ListRow, ...] = Field(min_length=1, max_length=10)  # a tuple: frozen all the way down
 
 
 class MediaHeader(_Input):
@@ -73,6 +73,6 @@ class ContactCard(_Input):
     first_name: str | None = Field(default=None, repr=False)  # defaults to `name`: Meta needs a first or last name
     last_name: str | None = Field(default=None, repr=False)
     company: str | None = Field(default=None, repr=False)
-    phones: list[Annotated[ContactPhone, BeforeValidator(_phone)]] = Field(default=[], repr=False)
-    emails: list[str] = Field(default=[], repr=False)
-    urls: list[str] = Field(default=[], repr=False)
+    phones: tuple[Annotated[ContactPhone, BeforeValidator(_phone)], ...] = Field(default=(), repr=False)
+    emails: tuple[str, ...] = Field(default=(), repr=False)
+    urls: tuple[str, ...] = Field(default=(), repr=False)

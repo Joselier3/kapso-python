@@ -134,6 +134,11 @@ def test_repr_hides_key():
     assert API_KEY not in str(client)
 
 
+def test_repr_shows_only_the_host_of_base_url():
+    client = KapsoClient(API_KEY, base_url="https://user:pass@proxy.example/kapso?token=abc")
+    assert repr(client) == "KapsoClient(host='proxy.example')"
+
+
 async def test_injected_client_is_not_closed():
     http = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=SUCCESS)))
 

@@ -18,7 +18,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `Sender` sends both its phone number and its BSUID.
 - `reply_to=` on every send except reactions and templates: the message shows as a reply to an
   earlier one.
-- `client.media.upload()`: bytes, a path or an open file, MIME type guessed from the name.
+- `client.media.upload()`: bytes, a path (streamed) or an open file, MIME type guessed from the name.
+- `client.media.download(..., timeout=120)`: a longer default timeout for large files.
 - `KapsoSyncClient`: the same API without async, generated from the async client.
 - Input models for interactive messages and contact cards: `Button`, `ListRow`, `ListSection`,
   `MediaHeader`, `ContactCard`, `ContactPhone`. They check WhatsApp's limits on creation.
@@ -29,9 +30,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   instead of the WAMID string. Use `result.message_id`.
 - **Breaking:** invalid input (an empty or too-long text, a 4th button, ...) raises `ValueError`
   before any request instead of an API error.
+- Media downloads send no custom headers set on an injected `httpx` client, so they can't follow a
+  redirect to another host.
 - Sent messages include `"recipient_type": "individual"`, as in Kapso's examples.
-- The example receiver marks messages read, replies with `reply_text` (so BSUID-only senders get
-  an answer too) and logs only status, code and request ID for failed calls.
+- The example receiver marks messages read and replies with `reply_text` (so BSUID-only senders get
+  an answer too). Failed calls log the message ID, status, code and request ID, not the provider's
+  message text.
 
 ## [0.1.0a3] - 2026-11-30
 

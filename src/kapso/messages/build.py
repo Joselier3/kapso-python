@@ -22,7 +22,6 @@ TEXT_MAX = 4096
 CAPTION_MAX = 1024
 FILENAME_MAX = 240
 INTERACTIVE_BODY_MAX = 1024
-LIST_BODY_MAX = 4096  # Meta's list guide; Kapso's schema says 1024 for every interactive body
 HEADER_MAX = 60
 FOOTER_MAX = 60
 BUTTON_LABEL_MAX = 20  # list button, CTA text
@@ -200,14 +199,13 @@ def interactive(
     *,
     header: str | MediaHeader | None = None,
     footer: str | None = None,
-    body_max: int = INTERACTIVE_BODY_MAX,
     reply_to: str | None = None,
 ) -> dict:
     content: dict[str, Any] = {"type": kind}
     if (h := _header(header)) is not None:
         content["header"] = h
     if body is not None:
-        check_text("body", body, body_max)
+        check_text("body", body, INTERACTIVE_BODY_MAX)  # lists too: a 1500-character list body got 131009
         content["body"] = {"text": body}
     if footer is not None:
         check_text("footer", footer, FOOTER_MAX)
@@ -254,9 +252,7 @@ def list_message(
     if len({r.id for r in rows}) != len(rows):
         raise ValueError("row ids must be unique across sections")
     action = {"button": button, "sections": [s.model_dump(exclude_none=True) for s in sections]}
-    return interactive(
-        to, "list", body, action, header=header, footer=footer, body_max=LIST_BODY_MAX, reply_to=reply_to
-    )
+    return interactive(to, "list", body, action, header=header, footer=footer, reply_to=reply_to)
 
 
 def cta_url(

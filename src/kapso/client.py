@@ -37,7 +37,8 @@ class KapsoClient:
         self.media = MediaResource(self)
 
     def __repr__(self) -> str:
-        return f"{type(self).__name__}(base_url={self._base_url!r})"
+        # The host only: a base_url can carry credentials in its userinfo or query.
+        return f"{type(self).__name__}(host={httpx.URL(self._base_url).host!r})"
 
     async def __aenter__(self) -> Self:
         return self

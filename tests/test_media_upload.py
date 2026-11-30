@@ -110,6 +110,42 @@ async def test_oversized_bytes_are_rejected_before_sending(monkeypatch):
 
     monkeypatch.setattr(resource, "MAX_MEDIA_BYTES", 3)
     client, seen = client_with({"id": "1"})
-    with pytest.raises(ValueError, match="larger"):
+    with pytest.raises(ValueError, match="accepts up to 3"):
         await client.media.upload(PNID, b"1234", mime_type="application/pdf")
     assert seen == []
+
+
+class Pipe(io.RawIOBase):
+    """A readable stream that can't seek, like a pipe or a socket."""
+
+    def __init__(self, data: bytes):
+        self._data = io.BytesIO(data)
+
+    def readable(self):
+        return True
+
+    def readinto(self, b):
+        chunk = self._data.read(len(b))
+        b[: len(chunk)] = chunk
+        return len(chunk)
+
+
+@pytest.mark.parametrize("make", [lambda d: io.BytesIO(d), lambda d: io.BufferedReader(Pipe(d))])
+async def test_open_files_are_capped_seekable_or_not(monkeypatch, make):
+    import kapso.media.resource as resource
+
+    monkeypatch.setattr(resource, "MAX_MEDIA_BYTES", 3)
+    client, seen = client_with({"id": "1"})
+    with pytest.raises(ValueError, match="accepts up to 3"):
+        await client.media.upload(PNID, make(b"1234"), mime_type="application/pdf")
+    assert seen == []
+    assert await client.media.upload(PNID, make(b"123"), mime_type="application/pdf") == "1"
+    assert b"123" in seen[0].content
+
+
+async def test_path_upload_streams_the_file(tmp_path):
+    path = tmp_path / "q.pdf"
+    path.write_bytes(PDF)
+    client, seen = client_with({"id": "1"})
+    await client.media.upload(PNID, str(path))
+    assert PDF in seen[0].content

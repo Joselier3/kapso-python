@@ -429,3 +429,21 @@ def test_input_reprs_leave_out_private_data():
     for obj in objects:
         assert SECRET not in repr(obj) and "Ana" not in repr(obj), type(obj).__name__
     assert "ok" in repr(Button(id="ok", title="t"))  # app-defined ids stay visible
+
+
+async def test_list_body_limit_is_1024():
+    # Live check (2026-11-30): a 1500-character list body got Meta error 131009.
+    rows = [ListSection(rows=[ListRow(id="a", title="t")])]
+    client, seen = client_with()
+    with pytest.raises(ValueError, match="1024"):
+        await client.messages.send_list(PNID, PHONE, "x" * 1025, button="b", sections=rows)
+    assert seen == []
+
+
+def test_input_collections_are_immutable():
+    section = ListSection(rows=[ListRow(id="a", title="t")])
+    card = ContactCard(name="n", phones=["1"])
+    with pytest.raises(AttributeError):
+        section.rows.clear()
+    with pytest.raises(AttributeError):
+        card.phones.append("2")
