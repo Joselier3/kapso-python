@@ -4,25 +4,44 @@ A Python SDK for [Kapso](https://kapso.ai) (WhatsApp Business), built from real 
 
 > Early and learning-driven. Not on PyPI yet; the API will change.
 
+```python
+import kapso
+
+if not kapso.verify(raw_body, headers.get("x-webhook-signature"), secret):
+    ...  # reject: 401
+
+for msg in kapso.parse(raw_body, headers.get("x-webhook-event")):
+    print(msg.message_id, msg.type, msg.text)
+```
+
 ## What works today
 
 - **`verify()`**: checks Kapso's `X-Webhook-Signature` (HMAC-SHA256 of the raw body) in constant time, without crashing on malformed headers.
 - **Typed payloads**: Pydantic models for `whatsapp.message.*` webhooks, single and batched (buffering on), including media.
 - **`parse()`**: turns a verified delivery into a flat `list[InboundMessage]`. Batches are flattened, status events and outbound or imported-history messages are ignored, and media comes back as a reference (URL hidden from `repr`).
-- A minimal FastAPI receiver (`src/kapso_python/main.py`) wiring the above together.
 
-## Run it locally
+Works with any web framework: both functions take the raw body bytes and header values.
+
+## Design
+
+- **Small core.** Runtime dependencies are `pydantic` and `httpx` only. Framework integrations will be optional extras.
+- **No hidden configuration.** The library never reads environment variables or `.env` files. Your app loads its secrets however it likes and passes them in.
+- **Distribution vs import name.** The project is `kapso-python`; you `import kapso`.
+
+## Example: FastAPI receiver
+
+[`examples/fastapi_receiver.py`](examples/fastapi_receiver.py) is a minimal app that verifies, parses and logs deliveries.
 
 ```bash
 uv sync
-cp .env.example .env          # then fill in WEBHOOK_SECRET (and KAPSO_API_KEY)
-uv run fastapi dev            # serves on http://127.0.0.1:8000
+cp .env.example .env          # fill in WEBHOOK_SECRET
+uv run fastapi dev            # http://127.0.0.1:8000
 ngrok http 8000               # public URL for Kapso
 ```
 
 In Kapso, add a WhatsApp webhook on your phone number pointing at `https://<your-ngrok-url>/webhooks/kapso`, subscribed to `whatsapp.message.received`, with the same secret as `WEBHOOK_SECRET`.
 
-The receiver saves each verified delivery to `tests/fixtures/` (gitignored) so real payloads can be replayed in tests.
+The example saves each verified delivery to `tests/fixtures/` (gitignored) so real payloads can be replayed in tests.
 
 ## Tests
 

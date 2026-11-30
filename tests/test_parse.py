@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from kapso_python.parse import parse
+from kapso.parse import parse
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

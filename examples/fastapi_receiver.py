@@ -1,21 +1,30 @@
+"""Example app: receive Kapso WhatsApp webhooks with FastAPI.
+
+This is an application, not part of the library: it reads its own config from .env,
+saves each verified delivery to tests/fixtures/ (gitignored) for replay in tests,
+and logs identifiers only.
+
+    uv run fastapi dev examples/fastapi_receiver.py
+"""
+
 from fastapi import FastAPI, HTTPException, Request, status
 import json
 from datetime import datetime
 from pathlib import Path
-from kapso_python.webhooks import verify
+from kapso.webhooks import verify
 from dotenv import load_dotenv
 import logging
 import os
-from kapso_python.parse import parse
+from kapso.parse import parse
 
 load_dotenv()
 
 # Uvicorn only configures its own loggers; this gives ours a handler and a format.
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 # Log identifiers only (IDs, types, counts): never message text, phone numbers, names or media URLs.
-log = logging.getLogger("kapso_python.webhook")
+log = logging.getLogger("fastapi_receiver")
 
-FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures"
+FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
 # Fail closed: refuse to start without a secret instead of accepting unsigned requests.
 KAPSO_WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET")
 if not KAPSO_WEBHOOK_SECRET:

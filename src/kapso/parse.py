@@ -8,7 +8,7 @@ parse(raw_body, event)
   5. to_inbound    -> flatten each one into an InboundMessage
 """
 
-from kapso_python.models import (
+from kapso.models import (
     InboundMessage,
     Media,
     MessageEvent,
