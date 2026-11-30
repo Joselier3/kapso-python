@@ -1,0 +1,13 @@
+{
+  "source": "https://docs.kapso.ai/docs/platform/webhooks/message-events",
+  "message": {
+    "type": "interactive",
+    "interactive": {
+      "type": "button_reply",
+      "button_reply": {
+        "id": "btn_1",
+        "title": "Confirm"
+      }
+    }
+  }
+}

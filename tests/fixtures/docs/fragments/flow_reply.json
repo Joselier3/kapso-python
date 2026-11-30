@@ -1,0 +1,26 @@
+{
+  "source": "https://docs.kapso.ai/docs/platform/webhooks/message-events",
+  "message": {
+    "id": "wamid.ABC123...",
+    "from": "15551234567",
+    "timestamp": "1704067200",
+    "type": "interactive",
+    "interactive": {
+      "type": "nfm_reply",
+      "nfm_reply": {
+        "name": "flow",
+        "body": "Sent",
+        "response_json": "{\"flow_token\":\"1197715005513101\",\"appointment_date\":\"2024-01-15\",\"appointment_time\":\"10:00\"}"
+      }
+    },
+    "kapso": {
+      "flow_response": {
+        "flow_token": "1197715005513101",
+        "appointment_date": "2024-01-15",
+        "appointment_time": "10:00"
+      },
+      "flow_token": "1197715005513101",
+      "flow_name": "flow"
+    }
+  }
+}

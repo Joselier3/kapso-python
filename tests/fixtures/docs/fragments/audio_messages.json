@@ -1,0 +1,29 @@
+{
+  "source": "https://docs.kapso.ai/docs/platform/webhooks/message-events",
+  "message": {
+    "id": "wamid.790",
+    "timestamp": "1730093100",
+    "type": "audio",
+    "audio": {
+      "id": "media_id_456"
+    },
+    "kapso": {
+      "direction": "inbound",
+      "status": "received",
+      "processing_status": "pending",
+      "origin": "cloud_api",
+      "has_media": true,
+      "content": "[Audio attached] (voice.ogg) [Size: 50 KB | Type: audio/ogg] URL: https://api.kapso.ai/media/...\nTranscript: Hello, I need help with my order",
+      "transcript": {
+        "text": "Hello, I need help with my order"
+      },
+      "media_url": "https://api.kapso.ai/media/...",
+      "media_data": {
+        "url": "https://api.kapso.ai/media/...",
+        "filename": "voice.ogg",
+        "content_type": "audio/ogg",
+        "byte_size": 51200
+      }
+    }
+  }
+}

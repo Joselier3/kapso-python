@@ -1,0 +1,10 @@
+{
+  "source": "https://docs.kapso.ai/docs/platform/webhooks/message-events",
+  "message": {
+    "type": "reaction",
+    "reaction": {
+      "message_id": "wamid.HBgNNTU0MTIzNDU2Nzg5MA",
+      "emoji": "👍"
+    }
+  }
+}

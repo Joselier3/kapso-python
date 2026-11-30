@@ -1,0 +1,56 @@
+{
+  "source": "capture",
+  "headers": {
+    "content-type": "application/json",
+    "x-webhook-event": "whatsapp.message.received",
+    "x-idempotency-key": "00000000-0000-4000-8000-000000000136",
+    "x-webhook-payload-version": "v2"
+  },
+  "body": {
+    "message": {
+      "id": "wamid.TEST.83",
+      "from": "15550000001",
+      "text": {
+        "body": "Test body"
+      },
+      "type": "text",
+      "kapso": {
+        "origin": "cloud_api",
+        "status": "delivered",
+        "content": "Test content",
+        "direction": "inbound",
+        "has_media": false,
+        "processing_status": "pending"
+      },
+      "context": null,
+      "username": "@testuser1",
+      "timestamp": "1796019254",
+      "from_user_id": "US.00000000000000000001",
+      "from_parent_user_id": null
+    },
+    "conversation": {
+      "id": "00000000-0000-4000-8000-000000000137",
+      "kapso": {
+        "messages_count": 1,
+        "last_inbound_at": "2026-11-30T06:14:14.244527Z",
+        "last_message_id": "wamid.TEST.83",
+        "last_message_text": "Test last_message_text",
+        "last_message_type": "text",
+        "last_message_timestamp": "2026-11-30T06:14:14.244527Z"
+      },
+      "status": "active",
+      "metadata": {},
+      "username": "@testuser1",
+      "created_at": "2026-11-30T03:14:14-03:00",
+      "updated_at": "2026-11-30T03:14:14-03:00",
+      "contact_name": "Test User",
+      "phone_number": "15550000001",
+      "last_active_at": "2026-11-30T03:14:14-03:00",
+      "phone_number_id": "100000000000001",
+      "business_scoped_user_id": "US.00000000000000000001",
+      "parent_business_scoped_user_id": null
+    },
+    "phone_number_id": "100000000000001",
+    "is_new_conversation": true
+  }
+}
