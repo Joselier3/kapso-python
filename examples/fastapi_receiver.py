@@ -121,6 +121,16 @@ async def handle_message(client: KapsoClient, msg: InboundMessage) -> None:
     """Runs after the 200 has gone out, so nobody would see an exception: log failures here
     instead (identifiers only)."""
     reply = describe(msg)
+    try:  # blue ticks and "typing…" while we work; dismissed by the reply or after 25 s
+        await client.messages.mark_read(msg.phone_number_id, msg.message_id, typing=True)
+    except KapsoError as e:
+        log.warning(
+            "  mark_read failed id=%s status=%s code=%s request_id=%s",
+            msg.message_id,
+            e.status_code,
+            e.code,
+            e.request_id,
+        )
     try:
         if isinstance(msg.content, MediaMessage) and msg.content.media is not None:
             media = msg.content.media
@@ -128,17 +138,17 @@ async def handle_message(client: KapsoClient, msg: InboundMessage) -> None:
             log.info("  downloaded id=%s bytes=%d expected=%s", msg.message_id, len(data), media.size)
             reply += f", {len(data)} bytes descargados" + (" (checksum ok)" if media.sha256 else "")
     except KapsoError as e:
-        log.error("  download failed id=%s status=%s: %s", msg.message_id, e.status_code, e.message)
+        log.error("  download failed id=%s status=%s code=%s", msg.message_id, e.status_code, e.code)
         reply += ", descarga falló"
 
-    if msg.sender.phone is None:  # BSUID-only sender: send_text needs a phone number for now
-        log.warning("  not replying id=%s: no sender phone", msg.message_id)
-        return
-    try:
-        wamid = await client.messages.send_text(msg.phone_number_id, msg.sender.phone, reply)
-        log.info("  replied to=%s reply=%s", msg.message_id, wamid)
+    try:  # same number, same sender (phone, BSUID or both), quoted
+        sent = await client.messages.reply_text(msg, reply, quote=True)
+        log.info("  replied to=%s reply=%s status=%s", msg.message_id, sent.message_id, sent.status)
     except KapsoError as e:
-        log.error("  reply failed to=%s status=%s code=%s: %s", msg.message_id, e.status_code, e.code, e.message)
+        # status, code and request_id are enough to debug with Kapso, and never hold message text
+        log.error(
+            "  reply failed to=%s status=%s code=%s request_id=%s", msg.message_id, e.status_code, e.code, e.request_id
+        )
     except Exception:
         log.exception("  reply failed to=%s: unexpected error", msg.message_id)
 
