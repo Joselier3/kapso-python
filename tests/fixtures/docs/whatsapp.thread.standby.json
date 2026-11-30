@@ -1,0 +1,45 @@
+{
+  "source": "https://docs.kapso.ai/docs/platform/webhooks/message-events",
+  "headers": {
+    "x-webhook-event": "whatsapp.thread.standby",
+    "x-idempotency-key": "00000000-0000-0000-0000-00000000000b",
+    "x-webhook-payload-version": "v2"
+  },
+  "body": {
+    "standby": {
+      "kind": "message_received"
+    },
+    "message": {
+      "id": "wamid.789",
+      "timestamp": "1730092800",
+      "type": "text",
+      "from": "16315551181",
+      "text": {
+        "body": "I need to change my delivery address"
+      },
+      "kapso": {
+        "direction": "inbound",
+        "status": "received",
+        "processing_status": "processed",
+        "origin": "cloud_api",
+        "has_media": false,
+        "passive": true
+      }
+    },
+    "conversation": {
+      "id": "conv_123",
+      "phone_number": "16315551181",
+      "status": "active",
+      "phone_number_id": "123456789012345",
+      "kapso": {
+        "thread": {
+          "ownership": "other_app",
+          "owner_role": "customer_service",
+          "passive": true
+        }
+      }
+    },
+    "is_new_conversation": false,
+    "phone_number_id": "123456789012345"
+  }
+}

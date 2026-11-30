@@ -1,0 +1,88 @@
+{
+  "source": "capture",
+  "headers": {
+    "content-type": "application/json",
+    "x-webhook-event": "whatsapp.message.received",
+    "x-idempotency-key": "00000000-0000-4000-8000-000000000008",
+    "x-webhook-payload-version": "v2",
+    "x-webhook-batch": "true",
+    "x-batch-size": "1"
+  },
+  "body": {
+    "type": "whatsapp.message.received",
+    "batch": true,
+    "data": [
+      {
+        "message": {
+          "context": null,
+          "document": {
+            "filename": "file.pdf",
+            "mime_type": "application/pdf",
+            "sha256": "dGVzdA==",
+            "id": "MEDIA.TEST.2",
+            "url": "https://media.example/3",
+            "link": "https://media.example/4"
+          },
+          "from": "15550000001",
+          "from_parent_user_id": null,
+          "from_user_id": "US.00000000000000000001",
+          "id": "wamid.TEST.14",
+          "kapso": {
+            "direction": "inbound",
+            "status": "delivered",
+            "processing_status": "pending",
+            "has_media": true,
+            "media_data": {
+              "url": "https://media.example/4",
+              "filename": "file.pdf",
+              "content_type": "application/pdf",
+              "byte_size": 1028574
+            },
+            "media_url": "https://media.example/4",
+            "message_type_data": {
+              "caption": "",
+              "has_media": true
+            },
+            "origin": "cloud_api",
+            "content": "Test content"
+          },
+          "timestamp": "1795984479",
+          "type": "document",
+          "username": "@testuser1"
+        },
+        "conversation": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "business_scoped_user_id": "US.00000000000000000001",
+          "contact_name": "Test User",
+          "created_at": "2026-11-28T23:28:52-03:00",
+          "kapso": {
+            "messages_count": 14,
+            "last_message_id": "wamid.TEST.14",
+            "last_message_type": "document",
+            "last_message_timestamp": "2026-11-29T20:34:39.990750Z",
+            "last_message_text": "Test last_message_text",
+            "last_inbound_at": "2026-11-29T20:34:39.990750Z",
+            "last_outbound_at": "2026-11-29T02:28:54.426828Z"
+          },
+          "last_active_at": "2026-11-29T17:34:39-03:00",
+          "metadata": {},
+          "parent_business_scoped_user_id": null,
+          "phone_number": "15550000001",
+          "phone_number_id": "100000000000001",
+          "status": "active",
+          "updated_at": "2026-11-29T17:34:39-03:00",
+          "username": "@testuser1"
+        },
+        "is_new_conversation": false,
+        "phone_number_id": "100000000000001"
+      }
+    ],
+    "batch_info": {
+      "size": 1,
+      "window_ms": 5000,
+      "first_sequence": 15,
+      "last_sequence": 15,
+      "conversation_id": "00000000-0000-4000-8000-000000000002"
+    }
+  }
+}

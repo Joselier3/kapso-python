@@ -1,0 +1,67 @@
+{
+  "source": "capture",
+  "headers": {
+    "content-type": "application/json",
+    "x-webhook-event": "whatsapp.message.received",
+    "x-idempotency-key": "00000000-0000-4000-8000-000000000104",
+    "x-webhook-payload-version": "v2"
+  },
+  "body": {
+    "message": {
+      "id": "wamid.TEST.71",
+      "from": "15550000001",
+      "type": "interactive",
+      "kapso": {
+        "origin": "cloud_api",
+        "status": "delivered",
+        "content": "Test content",
+        "direction": "inbound",
+        "has_media": false,
+        "message_type_data": {
+          "type": "button_reply"
+        },
+        "processing_status": "pending"
+      },
+      "context": {
+        "id": "wamid.TEST.66",
+        "from": "15550000004"
+      },
+      "username": "@testuser1",
+      "timestamp": "1796018957",
+      "interactive": {
+        "type": "button_reply",
+        "button_reply": {
+          "id": "probe_yes",
+          "title": "Yes"
+        }
+      },
+      "from_user_id": "US.00000000000000000001",
+      "from_parent_user_id": null
+    },
+    "conversation": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "kapso": {
+        "messages_count": 74,
+        "last_inbound_at": "2026-11-30T06:09:17.757794Z",
+        "last_message_id": "wamid.TEST.71",
+        "last_outbound_at": "2026-11-30T06:09:12.747375Z",
+        "last_message_text": "Test last_message_text",
+        "last_message_type": "interactive",
+        "last_message_timestamp": "2026-11-30T06:09:17.757794Z"
+      },
+      "status": "active",
+      "metadata": {},
+      "username": "@testuser1",
+      "created_at": "2026-11-28T23:28:52-03:00",
+      "updated_at": "2026-11-30T03:09:17-03:00",
+      "contact_name": "Test User",
+      "phone_number": "15550000001",
+      "last_active_at": "2026-11-30T03:09:17-03:00",
+      "phone_number_id": "100000000000001",
+      "business_scoped_user_id": "US.00000000000000000001",
+      "parent_business_scoped_user_id": null
+    },
+    "phone_number_id": "100000000000001",
+    "is_new_conversation": false
+  }
+}

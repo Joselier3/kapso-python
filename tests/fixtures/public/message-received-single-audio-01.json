@@ -1,0 +1,74 @@
+{
+  "source": "capture",
+  "headers": {
+    "content-type": "application/json",
+    "x-webhook-event": "whatsapp.message.received",
+    "x-idempotency-key": "00000000-0000-4000-8000-000000000130",
+    "x-webhook-payload-version": "v2"
+  },
+  "body": {
+    "message": {
+      "id": "wamid.TEST.81",
+      "from": "15550000001",
+      "type": "audio",
+      "audio": {
+        "id": "MEDIA.TEST.15",
+        "url": "https://media.example/31",
+        "link": "https://media.example/32",
+        "voice": false,
+        "sha256": "dGVzdA==",
+        "mime_type": "audio/mpeg"
+      },
+      "kapso": {
+        "origin": "cloud_api",
+        "status": "delivered",
+        "content": "Test content",
+        "direction": "inbound",
+        "has_media": true,
+        "media_url": "https://media.example/32",
+        "media_data": {
+          "url": "https://media.example/32",
+          "filename": "file.mpeg",
+          "byte_size": 8945229,
+          "content_type": "audio/mpeg"
+        },
+        "transcript": {
+          "text": "Test transcript"
+        },
+        "processing_status": "pending"
+      },
+      "context": {
+        "forwarded": true
+      },
+      "username": "@testuser1",
+      "timestamp": "1796019218",
+      "from_user_id": "US.00000000000000000001",
+      "from_parent_user_id": null
+    },
+    "conversation": {
+      "id": "00000000-0000-4000-8000-000000000127",
+      "kapso": {
+        "messages_count": 2,
+        "last_inbound_at": "2026-11-30T06:13:38.993187Z",
+        "last_message_id": "wamid.TEST.81",
+        "last_outbound_at": "2026-11-30T06:13:06.570448Z",
+        "last_message_text": "Test last_message_text",
+        "last_message_type": "audio",
+        "last_message_timestamp": "2026-11-30T06:13:38.993187Z"
+      },
+      "status": "active",
+      "metadata": {},
+      "username": "@testuser1",
+      "created_at": "2026-11-30T03:13:05-03:00",
+      "updated_at": "2026-11-30T03:13:38-03:00",
+      "contact_name": "Test User",
+      "phone_number": "15550000001",
+      "last_active_at": "2026-11-30T03:13:38-03:00",
+      "phone_number_id": "100000000000001",
+      "business_scoped_user_id": "US.00000000000000000001",
+      "parent_business_scoped_user_id": null
+    },
+    "phone_number_id": "100000000000001",
+    "is_new_conversation": false
+  }
+}

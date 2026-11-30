@@ -1,0 +1,110 @@
+{
+  "source": "capture",
+  "headers": {
+    "content-type": "application/json",
+    "x-webhook-event": "whatsapp.message.read",
+    "x-idempotency-key": "00000000-0000-4000-8000-000000000129",
+    "x-webhook-payload-version": "v2"
+  },
+  "body": {
+    "message": {
+      "id": "wamid.TEST.80",
+      "to": "15550000001",
+      "type": "audio",
+      "audio": {
+        "link": "https://media.example/30"
+      },
+      "kapso": {
+        "origin": "cloud_api",
+        "status": "read",
+        "content": "Test content",
+        "statuses": [
+          {
+            "id": "wamid.TEST.80",
+            "status": "sent",
+            "pricing": {
+              "type": "free_customer_service",
+              "subtype": "free_tier",
+              "billable": false,
+              "category": "service",
+              "pricing_model": "PMP"
+            },
+            "timestamp": "1796019189",
+            "recipient_id": "15550000001",
+            "recipient_user_id": "US.00000000000000000001"
+          },
+          {
+            "id": "wamid.TEST.80",
+            "status": "delivered",
+            "pricing": {
+              "type": "free_customer_service",
+              "subtype": "free_tier",
+              "billable": false,
+              "category": "service",
+              "pricing_model": "PMP"
+            },
+            "timestamp": "1796019190",
+            "recipient_id": "15550000001",
+            "recipient_user_id": "US.00000000000000000001"
+          },
+          {
+            "id": "wamid.TEST.80",
+            "status": "read",
+            "pricing": {
+              "type": "free_customer_service",
+              "subtype": "free_tier",
+              "billable": false,
+              "category": "service",
+              "pricing_model": "PMP"
+            },
+            "timestamp": "1796019196",
+            "recipient_id": "15550000001",
+            "recipient_user_id": "US.00000000000000000001"
+          }
+        ],
+        "direction": "outbound",
+        "has_media": true,
+        "media_url": "https://media.example/30",
+        "media_data": {
+          "url": "https://media.example/30",
+          "filename": "file.mp3",
+          "byte_size": 8945229,
+          "content_type": "audio/mpeg"
+        },
+        "transcript": {
+          "text": "Test transcript"
+        },
+        "processing_status": "processed"
+      },
+      "context": null,
+      "username": "@testuser1",
+      "timestamp": "1796019186",
+      "to_user_id": "US.00000000000000000001",
+      "to_parent_user_id": null
+    },
+    "conversation": {
+      "id": "00000000-0000-4000-8000-000000000127",
+      "kapso": {
+        "messages_count": 1,
+        "last_message_id": "wamid.TEST.80",
+        "last_outbound_at": "2026-11-30T06:13:06.570448Z",
+        "last_message_text": "Test last_message_text",
+        "last_message_type": "audio",
+        "last_message_timestamp": "2026-11-30T06:13:06.570448Z"
+      },
+      "status": "active",
+      "metadata": {},
+      "username": "@testuser1",
+      "created_at": "2026-11-30T03:13:05-03:00",
+      "updated_at": "2026-11-30T03:13:10-03:00",
+      "contact_name": "Test User",
+      "phone_number": "15550000001",
+      "last_active_at": "2026-11-30T03:13:06-03:00",
+      "phone_number_id": "100000000000001",
+      "business_scoped_user_id": "US.00000000000000000001",
+      "parent_business_scoped_user_id": null
+    },
+    "phone_number_id": "100000000000001",
+    "is_new_conversation": false
+  }
+}
