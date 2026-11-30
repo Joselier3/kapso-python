@@ -198,3 +198,18 @@ async def test_ids_are_escaped_in_the_path():
     client = KapsoClient(API_KEY, http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
     await client.messages.send_text("123/../../platform", TO, "hi")
     assert seen == [b"/meta/whatsapp/v24.0/123%2F..%2F..%2Fplatform/messages"]
+
+
+async def test_non_string_error_message_is_still_a_kapso_error():
+    client, _ = make_client(400, {"error": {"message": {"detail": "nested"}, "code": 100}})
+    with pytest.raises(KapsoError) as info:
+        await client.messages.send_text(PHONE_NUMBER_ID, TO, "hi")
+    assert info.value.code == 100
+
+
+@pytest.mark.parametrize("bad_id", ["", ".", ".."])
+async def test_dot_ids_are_rejected_before_any_request(bad_id):
+    client, requests = make_client(200, SUCCESS)
+    with pytest.raises(ValueError):
+        await client.messages.send_text(bad_id, TO, "hi")
+    assert requests == []

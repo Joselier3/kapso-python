@@ -21,7 +21,11 @@ def _request_id(res: httpx.Response) -> str | None:
 
 
 def path_segment(value: str) -> str:
-    """Escape a caller-supplied ID for use as one URL path segment."""
+    """Escape a caller-supplied ID for use as one URL path segment.
+
+    "." and ".." are rejected: URL normalization would turn them into path steps."""
+    if value in ("", ".", ".."):
+        raise ValueError(f"invalid ID for a URL path: {value!r}")
     return quote(value, safe="")
 
 
@@ -54,6 +58,8 @@ def _error_from_response(res: httpx.Response, api_key: str | None = None) -> Kap
             message = error
             code = body.get("code")
 
+    if message is not None and not isinstance(message, str):
+        message = str(message)  # e.g. {"error": {"message": {...}}}
     if not message:
         message = res.text.strip()[:500] or f"HTTP {res.status_code}"
     if api_key:
