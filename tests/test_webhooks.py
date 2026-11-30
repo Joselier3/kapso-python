@@ -1,13 +1,14 @@
 import json
-from pathlib import Path
-from kapso import verify
 import os
+from pathlib import Path
 
 import pytest
-
-FIXTURES = Path(__file__).parent / "fixtures" 
-
 from dotenv import load_dotenv
+
+from kapso import verify
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
 load_dotenv()
 
 # Synthetic case: always runs, even on a fresh clone without captured fixtures.
@@ -43,20 +44,24 @@ def secret():
         pytest.skip("WEBHOOK_SECRET not set (add it to .env)")
     return value
 
+
 @pytest.fixture
 def bad_secret():
     return "123456789213456798"
+
 
 def corrupt_bytes(raw_bytes: bytes):
     tmp = bytearray(raw_bytes)
     tmp[0] ^= 1
     return bytes(tmp)
 
+
 def test_correct_case(secret):
     body, headers = load_fixture(REAL)
     signature_header = headers["x-webhook-signature"]
 
     assert verify(body, signature_header, secret) is True
+
 
 def test_corrupt_fixture(secret):
     body, headers = load_fixture(REAL)
@@ -66,17 +71,20 @@ def test_corrupt_fixture(secret):
 
     assert verify(corr_body, signature_header, secret) is False
 
+
 def test_bad_secret(bad_secret):
     body, headers = load_fixture(REAL)
     signature_header = headers["x-webhook-signature"]
 
     assert verify(body, signature_header, bad_secret) is False
 
+
 def test_empty_headers(secret):
     body, _ = load_fixture(REAL)
     signature_header = None
 
     assert verify(body, signature_header, secret) is False
+
 
 def test_non_ascii_headers(secret):
     body, _ = load_fixture(REAL)

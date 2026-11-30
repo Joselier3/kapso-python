@@ -1,10 +1,11 @@
-import hmac
 import hashlib
+import hmac
+
 
 def verify(raw_bytes: bytes, signature_header: str | None, secret: str) -> bool:
-    if signature_header == None:
+    if signature_header is None:
         return False
-    
+
     secret_bytes = bytes(secret, "utf-8")
     expected = hmac.new(secret_bytes, raw_bytes, hashlib.sha256).hexdigest()
 
@@ -13,4 +14,3 @@ def verify(raw_bytes: bytes, signature_header: str | None, secret: str) -> bool:
     b_expected = bytes(expected, "utf-8")
 
     return hmac.compare_digest(b_signature_header, b_expected)
-    

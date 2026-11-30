@@ -86,7 +86,10 @@ async def reply(req: Request, background: BackgroundTasks):
     for msg in messages:
         log.info(
             "  message id=%s conversation=%s type=%s media=%s",
-            msg.message_id, msg.conversation_id, msg.type, msg.media.mime_type if msg.media else None,
+            msg.message_id,
+            msg.conversation_id,
+            msg.type,
+            msg.media.mime_type if msg.media else None,
         )
         if msg.sender_phone is None:  # BSUID-only sender: send_text needs a phone number for now
             log.warning("  skipped id=%s: no sender phone", msg.message_id)

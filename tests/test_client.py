@@ -34,9 +34,7 @@ WINDOW_EXPIRED = {
 }
 
 # Kapso-style error: "error" is a string
-IN_FLIGHT = {
-    "error": "Another message is already in-flight for this conversation. Please retry shortly."
-}
+IN_FLIGHT = {"error": "Another message is already in-flight for this conversation. Please retry shortly."}
 
 
 def make_client(status: int, body=None, *, text: str | None = None):

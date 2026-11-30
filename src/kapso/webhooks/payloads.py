@@ -10,10 +10,9 @@ Unknown keys are ignored (Pydantic's default), so new Kapso fields don't break v
 """
 
 from datetime import datetime
-from typing import Annotated, Any, Literal, Union
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Discriminator, Field, Tag, TypeAdapter
-
 
 # --- message --------------------------------------------------------------------------
 
@@ -161,6 +160,7 @@ class MessageReceivedBatch(BaseModel):
     data: list[MessageEvent]
     batch_info: BatchInfo
 
+
 # --- picking the right shape ----------------------------------------------------------
 
 
@@ -173,10 +173,7 @@ def _shape(payload: Any) -> str:
 
 
 MessagePayload = Annotated[
-    Union[
-        Annotated[MessageReceivedBatch, Tag("batch")],
-        Annotated[MessageEvent, Tag("single")],
-    ],
+    Annotated[MessageReceivedBatch, Tag("batch")] | Annotated[MessageEvent, Tag("single")],
     Discriminator(_shape),
 ]
 
