@@ -4,6 +4,7 @@ The library never reads environment variables or .env files: secrets and keys ar
 passed in explicitly by the application that uses it.
 """
 
+from kapso._sync.client import KapsoSyncClient
 from kapso.client import KapsoClient
 from kapso.errors import KapsoError, MediaChecksumMismatch, MediaTooLarge
 from kapso.messages.types import Button, ContactCard, ContactPhone, ListRow, ListSection, MediaHeader, SendResult
@@ -57,6 +58,7 @@ __all__ = [
     "InteractiveReply",
     "KapsoClient",
     "KapsoError",
+    "KapsoSyncClient",
     "ListRow",
     "ListSection",
     "Location",
