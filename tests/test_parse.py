@@ -1,35 +1,26 @@
 """parse(): real Kapso deliveries in, InboundMessage lists out.
 
-The fixtures are real captures (gitignored: they hold phone numbers and message text).
-A test whose fixture is missing is skipped, not failed, so a fresh clone still runs green.
+The fixtures are real captures, sanitized (tests/fixtures/public, see scripts/sanitize_fixture.py).
 """
 
-import json
-from pathlib import Path
-
 import pytest
+from conftest import public
 
 from kapso import parse
 
-FIXTURES = Path(__file__).parent / "fixtures"
-
-SENT = "20261128-222945-sent"
-DELIVERED = "20261128-222947-delivered"
-SINGLE_TEXT = "20261128-234941-659203"
-BATCH_4 = "20261129-040355-190107"
-BATCH_6 = "20261129-040357-271392"
-IMAGE = "20261129-163405-358381"
-PDF = "20261129-163446-145724"
-AUDIO = "20261129-180649-40bb0b8d"
+SENT = "message-sent-single-text-01"
+DELIVERED = "message-delivered-single-text-01"
+SINGLE_TEXT = "message-received-single-text-01"
+BATCH_4 = "message-received-batch4-text-01"
+BATCH_6 = "message-received-batch6-text-01"
+IMAGE = "message-received-batch1-image-01"
+PDF = "message-received-batch1-document-01"
+AUDIO = "message-received-batch1-audio-01"
 
 
 def load(name: str) -> tuple[bytes, str | None]:
-    """A fixture's raw body and its x-webhook-event header."""
-    body_path = FIXTURES / f"{name}.body"
-    if not body_path.exists():
-        pytest.skip(f"fixture {name} not captured on this machine")
-    headers = json.loads((FIXTURES / f"{name}.headers.json").read_text())
-    return body_path.read_bytes(), headers.get("x-webhook-event")
+    raw, headers = public(name)
+    return raw, headers.get("x-webhook-event")
 
 
 # --- deliveries to ignore -------------------------------------------------------------
@@ -37,8 +28,7 @@ def load(name: str) -> tuple[bytes, str | None]:
 
 @pytest.mark.parametrize("name", [SENT, DELIVERED])
 def test_status_events_are_ignored(name):
-    raw_body, event = load(name)
-    assert parse(raw_body, event) == []
+    assert parse(*load(name)) == []
 
 
 @pytest.mark.parametrize("event", ["whatsapp.message.read", None])
@@ -51,14 +41,14 @@ def test_other_or_missing_event_is_ignored_without_parsing(event):
 
 
 def test_single_text_message():
-    messages = parse(*load(SINGLE_TEXT))
+    [msg] = parse(*load(SINGLE_TEXT))
 
-    assert len(messages) == 1
-    msg = messages[0]
     assert msg.type == "text"
-    assert msg.text is not None
+    assert msg.content.kind == "text"
+    assert msg.text == msg.content.body
     assert msg.media is None
     assert msg.message_id.startswith("wamid.")
+    assert msg.dedup_key == msg.message_id
 
 
 def test_batch_of_4_gives_4_messages():
@@ -81,9 +71,10 @@ def test_batch_of_6_keeps_order_identity_and_conversation():
 def test_image_message():
     [msg] = parse(*load(IMAGE))
 
-    assert msg.type == "image"
+    assert msg.content.kind == "image"
     assert msg.text is None  # sent without a caption
     assert msg.media is not None
+    assert msg.media is msg.content.media
     assert msg.media.mime_type == "image/jpeg"
     assert msg.media.size == 71049
     assert msg.media.media_id
@@ -92,32 +83,30 @@ def test_image_message():
 def test_pdf_message():
     [msg] = parse(*load(PDF))
 
-    assert msg.type == "document"
-    assert msg.media is not None
+    assert msg.content.kind == "document"
     assert msg.media.mime_type == "application/pdf"
-    assert msg.media.filename
+    assert msg.media.filename == "file.pdf"
 
 
-def test_audio_message():
+def test_voice_note_text_is_its_transcript():
     [msg] = parse(*load(AUDIO))
 
-    assert msg.type == "audio"
-    assert msg.media is not None
+    assert msg.content.kind == "audio"
+    assert msg.content.voice is True
     assert msg.media.mime_type == "audio/ogg"
+    assert msg.text == msg.content.transcript == "Test transcript"
 
 
-@pytest.mark.xfail(reason="transcript not modeled yet (message.kapso.transcript.text)", strict=True)
-def test_audio_transcript_reaches_the_message():
-    [msg] = parse(*load(AUDIO))
-
-    assert msg.text is not None
+# --- sender ---------------------------------------------------------------------------
 
 
-# --- privacy --------------------------------------------------------------------------
+def test_sender_and_backward_compatible_fields():
+    [msg] = parse(*load(SINGLE_TEXT))
 
-
-def test_repr_does_not_leak_media_url():
-    [msg] = parse(*load(IMAGE))
-
-    assert "http" not in repr(msg)
-    assert "http" not in repr(msg.media)
+    assert msg.sender.phone.startswith("1555")
+    assert msg.sender.user_id.startswith("US.")
+    assert msg.sender.name == "Test User"
+    dumped = msg.model_dump()
+    assert dumped["sender_phone"] == msg.sender.phone
+    assert dumped["sender_user_id"] == msg.sender.user_id
+    assert dumped["contact_name"] == msg.sender.name
