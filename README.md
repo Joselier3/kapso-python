@@ -22,7 +22,8 @@ for msg in kapso.parse(raw_body, headers.get("x-webhook-event")):
 
 async with kapso.KapsoClient(api_key) as client:
     sent = await client.messages.send_text(phone_number_id, to="15551234567", body="Hola!")
-    await client.messages.reply_text(msg, "Got it", quote=True)  # same number, same sender
+    for msg in kapso.parse(raw_body, headers.get("x-webhook-event")):
+        await client.messages.reply_text(msg, "Got it", quote=True)  # same number, same sender
 ```
 
 ## What works today
@@ -33,7 +34,7 @@ async with kapso.KapsoClient(api_key) as client:
 - **Typed content**: `msg.content` is one of `Text`, `MediaMessage` (image, video, audio, document, sticker), `Location`, `Contacts`, `InteractiveReply` (button or list), `FlowReply`, `QuickReply`, `Reaction`, or `Unknown`, which keeps the raw message, so a new WhatsApp type never raises. `msg.text` is what to read: the body, a caption, a voice-note transcript, or the title of the option tapped.
 - **Dedup keys**: every object an app should act on once has a `dedup_key` (the WAMID for a message, `wamid:status` for a status, ...).
 - **`client.media.download()`**: the bytes of inbound media, capped in size, checked against WhatsApp's SHA-256, with a fallback to a fresh download URL when Kapso's copy fails.
-- **Sending**: text, image, video, audio and voice notes, documents, stickers, locations, contact cards, reactions, reply buttons, lists, CTA links, location requests, WhatsApp Flows and templates, plus `mark_read` with a typing indicator and `send_raw` for anything else. Each takes a phone number, a BSUID or `msg.sender`, and checks WhatsApp's limits before sending.
+- **Sending**: text, image, video, audio and voice notes, documents, stickers, locations, contact cards, reactions, reply buttons, lists, CTA links, location requests, WhatsApp Flows and templates, plus `mark_read` with a typing indicator. Each takes a phone number, a BSUID or `msg.sender`, and checks WhatsApp's limits before sending. `send_raw` sends any other payload as is, unchecked.
 - **`client.media.upload()`**: upload a file (bytes, path or open file) and get the media ID to send it with.
 - **`KapsoClient` and `KapsoSyncClient`**: the same API, async or sync (for threads and scripts). API errors raise `KapsoError` with `status_code`, `code`, the provider's message and `request_id`, never the API key. The message is Kapso's or Meta's text and can quote what you sent: log `status_code`, `code` and `request_id` instead.
 
@@ -92,7 +93,7 @@ async with KapsoClient(api_key) as client:
 - **Who to send to.** `to` is a phone number, a business-scoped user ID (BSUID, e.g. `US.1349…`), or `msg.sender`. A BSUID goes in Meta's `recipient` field, never in `to`; a `Sender` sends both its phone and its BSUID when it has both (Meta uses the phone). Replying with `msg.sender` keeps working for users who hide their number behind a username.
 - **What comes back.** Every send returns a `SendResult`: `message_id` (the WAMID that status webhooks refer to) and Meta's `status` when it gives one. `accepted` means Meta took the message, not that it was delivered: watch `StatusUpdate` for `delivered`, `read` or `failed`.
 - **The 24-hour window.** Outside 24 hours since the user's last message, only templates go through; anything else raises `KapsoError` with `code=131047`.
-- **Limits are checked before sending.** Text up to 4096 characters, captions 1024, 3 buttons with 20-character titles, 10 list rows, and so on. A bad message raises `ValueError` without a request, and the error states lengths, not your text.
+- **Limits are checked before sending** by every typed method: text up to 4096 characters, captions and interactive bodies 1024, 3 buttons with 20-character titles, 10 list rows, and so on. A bad message raises `ValueError` without a request, and the error states lengths, not your text. `send_raw` checks nothing: Meta validates the payload.
 - **Media.** Pass a media ID from `client.media.upload()` or an `https://` link Meta can download. Uploaded media lasts 30 days.
 - **Sync code.** `KapsoSyncClient` has the same methods without `await`: `with KapsoSyncClient(api_key) as client: client.messages.send_text(...)`. It is generated from the async client, so the two never drift.
 

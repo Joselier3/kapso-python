@@ -161,3 +161,33 @@ async def test_network_error_on_the_fallback_metadata_call_is_a_kapso_error():
         await client.media.download(media(), phone_number_id="P1")
     assert "ReadTimeout" in info.value.message
     assert "http" not in str(info.value) and KEY not in str(info.value)
+
+
+async def test_custom_headers_on_an_injected_client_never_reach_the_media_host():
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if request.url.host == "api.kapso.ai":
+            return httpx.Response(302, headers={"location": "https://storage.example/file"})
+        return httpx.Response(200, content=DATA)
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler), headers={"X-Internal-Token": "secret"})
+    client = KapsoClient(KEY, http_client=http)
+    assert await client.media.download(media(), phone_number_id="P1") == DATA
+    assert [r.url.host for r in seen] == ["api.kapso.ai", "storage.example"]
+    for r in seen:
+        assert "x-internal-token" not in r.headers and "x-api-key" not in r.headers
+
+
+async def test_download_timeout_is_configurable():
+    timeouts = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        timeouts.append(request.extensions["timeout"]["read"])
+        return httpx.Response(200, content=DATA)
+
+    client = KapsoClient(KEY, http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    await client.media.download(media(), phone_number_id="P1")
+    await client.media.download(media(), phone_number_id="P1", timeout=5)
+    assert timeouts == [120.0, 5]

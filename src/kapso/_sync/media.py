@@ -32,6 +32,10 @@ UPLOAD_TYPES = {
     ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 }  # fmt: skip
 UPLOAD_TIMEOUT = 120.0  # seconds; the client's default (10 s) is too short for a large document
+DOWNLOAD_TIMEOUT = 120.0
+# The only headers a media fetch sends: never the API key, nor custom headers set on an injected
+# httpx client (httpx forwards those across a cross-origin redirect).
+FETCH_HEADERS = {"accept", "accept-encoding", "user-agent", "host", "connection"}
 
 
 class SyncMediaResource:
@@ -61,17 +65,29 @@ class SyncMediaResource:
             raise ValueError("upload takes bytes, a path or an open file; pass a link straight to the send method")
         if isinstance(file, (str, os.PathLike)):
             path = Path(file)
-            filename = filename or path.name
-            if path.stat().st_size > MAX_MEDIA_BYTES:
-                raise ValueError(f"the file is larger than WhatsApp's {MAX_MEDIA_BYTES} byte limit")
-            content: bytes | BinaryIO = path.read_bytes()
-        elif isinstance(file, (bytes, bytearray)):
-            if len(file) > MAX_MEDIA_BYTES:
-                raise ValueError(f"the file is larger than WhatsApp's {MAX_MEDIA_BYTES} byte limit")
-            content = bytes(file)
-        else:
-            content = file
-            filename = filename or os.path.basename(getattr(file, "name", "") or "") or None
+            _check_size(path.stat().st_size)
+            with path.open("rb") as f:  # streamed, not read into memory
+                return self._upload(phone_number_id, f, mime_type, filename or path.name, timeout)
+        if isinstance(file, (bytes, bytearray)):
+            _check_size(len(file))
+            return self._upload(phone_number_id, bytes(file), mime_type, filename, timeout)
+        filename = filename or os.path.basename(getattr(file, "name", "") or "") or None
+        size = _remaining(file)
+        if size is None:  # not seekable: read it, but never more than the limit allows
+            data = file.read(MAX_MEDIA_BYTES + 1)
+            _check_size(len(data))
+            return self._upload(phone_number_id, data, mime_type, filename, timeout)
+        _check_size(size)
+        return self._upload(phone_number_id, file, mime_type, filename, timeout)
+
+    def _upload(
+        self,
+        phone_number_id: str,
+        content: bytes | BinaryIO,
+        mime_type: str | None,
+        filename: str | None,
+        timeout: float,
+    ) -> str:
         if not mime_type and filename:
             mime_type = UPLOAD_TYPES.get(Path(filename).suffix.lower()) or mimetypes.guess_type(filename)[0]
         if not mime_type:
@@ -88,7 +104,14 @@ class SyncMediaResource:
             raise KapsoError(None, "unexpected response shape from the media upload endpoint")
         return media_id
 
-    def download(self, media: Media, *, phone_number_id: str, max_bytes: int = MAX_MEDIA_BYTES) -> bytes:
+    def download(
+        self,
+        media: Media,
+        *,
+        phone_number_id: str,
+        max_bytes: int = MAX_MEDIA_BYTES,
+        timeout: float = DOWNLOAD_TIMEOUT,
+    ) -> bytes:
         """The file's bytes.
 
         1. Download Kapso's copy (`media.url`).
@@ -100,13 +123,13 @@ class SyncMediaResource:
         `MediaChecksumMismatch` on a corrupt download, `KapsoError` when both paths fail.
         """
         try:
-            return self._verified(self._fetch(media.url, max_bytes), media)
+            return self._verified(self._fetch(media.url, max_bytes, timeout), media)
         except MediaTooLarge:
             raise
         except KapsoError as primary:  # includes a corrupt copy (MediaChecksumMismatch)
             if not media.media_id:
                 raise
-            data = self._fallback(media.media_id, phone_number_id, max_bytes, primary)
+            data = self._fallback(media.media_id, phone_number_id, max_bytes, timeout, primary)
             return self._verified(data, media)
 
     @staticmethod
@@ -115,7 +138,9 @@ class SyncMediaResource:
             raise MediaChecksumMismatch()
         return data
 
-    def _fallback(self, media_id: str, phone_number_id: str, max_bytes: int, primary: KapsoError) -> bytes:
+    def _fallback(
+        self, media_id: str, phone_number_id: str, max_bytes: int, timeout: float, primary: KapsoError
+    ) -> bytes:
         try:
             info = self._client._meta_request(
                 "GET", f"/{path_segment(media_id)}", params={"phone_number_id": phone_number_id}
@@ -123,7 +148,7 @@ class SyncMediaResource:
             url = info.get("download_url") if isinstance(info, dict) else None
             if not url:  # Meta's own `url` needs Meta's token: it would 401
                 raise KapsoError(None, "media metadata has no download_url")
-            return self._fetch(url, max_bytes)
+            return self._fetch(url, max_bytes, timeout)
         except MediaTooLarge:
             raise
         except KapsoError as fallback:
@@ -133,12 +158,17 @@ class SyncMediaResource:
                 fallback.code,
             ) from None
 
-    def _fetch(self, url: str, max_bytes: int) -> bytes:
-        """Stream `url` without the API key: neither media URL needs it, and httpx forwards
-        custom headers (unlike `Authorization`) across a cross-origin redirect.
+    def _fetch(self, url: str, max_bytes: int, timeout: float) -> bytes:
+        """Stream `url` with only FETCH_HEADERS: neither media URL needs the API key, and httpx
+        forwards custom headers (unlike `Authorization`) across a cross-origin redirect.
         Errors never include the URL: it works without auth."""
+        http = self._client._http
         try:
-            with self._client._http.stream("GET", url, follow_redirects=True) as res:
+            req = http.build_request("GET", url, timeout=timeout)
+            for name in [k for k in req.headers if k.lower() not in FETCH_HEADERS]:
+                del req.headers[name]
+            res = http.send(req, stream=True, follow_redirects=True)
+            try:
                 if not res.is_success:
                     raise KapsoError(res.status_code, f"HTTP {res.status_code}")
                 declared = res.headers.get("content-length")
@@ -151,6 +181,26 @@ class SyncMediaResource:
                         raise MediaTooLarge(max_bytes)
                     chunks.append(chunk)
                 return b"".join(chunks)
+            finally:
+                res.close()
         except (httpx.HTTPError, httpx.InvalidURL) as e:
             # `from None`: httpx's exceptions carry the request, and so the URL
             raise KapsoError(None, type(e).__name__) from None
+
+
+def _check_size(size: int) -> None:
+    if size > MAX_MEDIA_BYTES:
+        raise ValueError(f"the file is {size} bytes; WhatsApp accepts up to {MAX_MEDIA_BYTES}")
+
+
+def _remaining(file: BinaryIO) -> int | None:
+    """Bytes left in a seekable file, or None when it can't seek (a pipe, a socket)."""
+    try:
+        if not file.seekable():
+            return None
+        pos = file.tell()
+        end = file.seek(0, os.SEEK_END)
+        file.seek(pos)
+        return end - pos
+    except (AttributeError, OSError, ValueError):
+        return None
