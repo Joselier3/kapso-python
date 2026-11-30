@@ -17,13 +17,10 @@ import kapso
 if not kapso.verify(raw_body, headers.get("x-webhook-signature"), secret):
     ...  # reject: 401
 
-for msg in kapso.parse(raw_body, headers.get("x-webhook-event")):
-    print(msg.message_id, msg.content.kind, msg.text)
-
 async with kapso.KapsoClient(api_key) as client:
-    sent = await client.messages.send_text(phone_number_id, to="15551234567", body="Hola!")
     for msg in kapso.parse(raw_body, headers.get("x-webhook-event")):
-        await client.messages.reply_text(msg, "Got it", quote=True)  # same number, same sender
+        await client.messages.mark_read(msg.phone_number_id, msg.message_id, typing=True)
+        await client.messages.reply_text(msg, f"Got it: {msg.text}", quote=True)  # same number, same sender
 ```
 
 ## What works today
