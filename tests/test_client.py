@@ -147,3 +147,17 @@ async def test_owned_client_is_closed():
         pass
 
     assert client._http.is_closed  # KapsoClient created it, so KapsoClient closes it
+
+
+async def test_network_error_raises_kapso_error_without_key_or_url():
+    def handler(request):
+        raise httpx.ConnectTimeout(f"timed out connecting to {request.url}", request=request)
+
+    client = KapsoClient(API_KEY, http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    with pytest.raises(KapsoError) as info:
+        await client.messages.send_text(PHONE_NUMBER_ID, TO, "hi")
+    err = info.value
+    assert err.status_code is None
+    assert "ConnectTimeout" in err.message
+    assert API_KEY not in repr(err) and "http" not in str(err)
+    assert err.__suppress_context__
