@@ -161,3 +161,40 @@ async def test_network_error_raises_kapso_error_without_key_or_url():
     assert "ConnectTimeout" in err.message
     assert API_KEY not in repr(err) and "http" not in str(err)
     assert err.__suppress_context__
+
+
+async def test_error_carries_request_id_and_redacts_an_echoed_key():
+    def handler(request):
+        body = {"error": f"bad key {API_KEY}"}
+        return httpx.Response(401, json=body, headers={"x-request-id": "req_123\nINJECTED"})
+
+    client = KapsoClient(API_KEY, http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    with pytest.raises(KapsoError) as info:
+        await client.messages.send_text(PHONE_NUMBER_ID, TO, "hi")
+    assert info.value.request_id == "req_123INJECTED"  # newline stripped: safe to log
+    assert API_KEY not in info.value.message and "[redacted]" in info.value.message
+
+
+async def test_plural_errors_shape():
+    client, _ = make_client(400, {"errors": [{"message": "to is invalid", "code": "invalid_param"}]})
+    with pytest.raises(KapsoError) as info:
+        await client.messages.send_text(PHONE_NUMBER_ID, TO, "hi")
+    assert (info.value.message, info.value.code) == ("to is invalid", "invalid_param")
+
+
+async def test_unexpected_success_shape_is_a_kapso_error():
+    client, _ = make_client(200, {"messages": []})
+    with pytest.raises(KapsoError):
+        await client.messages.send_text(PHONE_NUMBER_ID, TO, "hi")
+
+
+async def test_ids_are_escaped_in_the_path():
+    seen = []
+
+    def handler(request):
+        seen.append(request.url.raw_path)
+        return httpx.Response(200, json=SUCCESS)
+
+    client = KapsoClient(API_KEY, http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    await client.messages.send_text("123/../../platform", TO, "hi")
+    assert seen == [b"/meta/whatsapp/v24.0/123%2F..%2F..%2Fplatform/messages"]

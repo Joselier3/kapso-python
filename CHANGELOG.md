@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `client.media.download()` with a size cap, SHA-256 check and a fallback download URL;
   `MediaTooLarge` and `MediaChecksumMismatch`.
 - `UnsupportedPayloadVersion` for webhooks still on payload v1.
+- `KapsoError.request_id`: Kapso's `x-request-id`, to quote when asking Kapso support.
 
 ### Changed
 - Wire models accept every payload Kapso documents: fields Kapso can omit are optional, and
@@ -31,6 +32,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `repr()` of `InboundMessage` no longer shows `text`.
 - `KapsoError.status_code` is `None` for errors raised on the client side. Network errors now
   raise `KapsoError` instead of raw `httpx` exceptions.
+- API error messages redact the API key if a server echoes it, and `{"errors": ...}` responses
+  are read too. IDs passed to the client are escaped in URL paths.
 - Validation errors no longer echo the payload (`hide_input_in_errors`), so logging one can't leak
   phone numbers or message text.
 - Internals of `kapso.webhooks.parse` moved: `to_text` and `to_media` now live in

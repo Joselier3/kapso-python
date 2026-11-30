@@ -11,14 +11,24 @@ class KapsoError(Exception):
     URLs in the message; for API errors, the message is the provider's text as returned.
     """
 
-    def __init__(self, status_code: int | None, message: str, code: int | str | None = None):
+    def __init__(
+        self,
+        status_code: int | None,
+        message: str,
+        code: int | str | None = None,
+        request_id: str | None = None,
+    ):
         super().__init__(message)  # str(err) returns the message
         self.status_code = status_code
         self.message = message
         self.code = code
+        self.request_id = request_id  # Kapso's x-request-id: quote it when asking Kapso support
 
     def __repr__(self) -> str:
-        return f"{type(self).__name__}(status_code={self.status_code}, code={self.code!r}, message={self.message!r})"
+        return (
+            f"{type(self).__name__}(status_code={self.status_code}, code={self.code!r}, "
+            f"request_id={self.request_id!r}, message={self.message!r})"
+        )
 
 
 class MediaTooLarge(KapsoError):
