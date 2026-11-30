@@ -37,8 +37,8 @@ class Sender(_Frozen):
     a user with a username may have no phone number in the payload."""
 
     phone: str | None = Field(default=None, repr=False)  # message.from
-    user_id: str | None = None  # business-scoped user ID (BSUID)
-    parent_user_id: str | None = None
+    user_id: str | None = Field(default=None, repr=False)  # business-scoped user ID (BSUID)
+    parent_user_id: str | None = Field(default=None, repr=False)
     username: str | None = Field(default=None, repr=False)
     name: str | None = Field(default=None, repr=False)  # the WhatsApp profile name Kapso stores
 

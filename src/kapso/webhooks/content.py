@@ -5,6 +5,7 @@ builder. A type with no builder, or a builder whose body is missing, gives `Unkn
 a new WhatsApp type never raises.
 """
 
+import json
 from collections.abc import Callable
 
 from kapso.types import (
@@ -106,11 +107,20 @@ def _list_reply(m: Message) -> Content | None:
     return InteractiveReply(kind="list_reply", id=option.id, title=option.title, description=option.description)
 
 
+def _decode(response_json: str | None) -> dict:
+    """Meta's raw Flow answers, when Kapso didn't decode them for us."""
+    try:
+        value = json.loads(response_json) if response_json else {}
+    except ValueError:
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
 def _flow_reply(m: Message) -> Content | None:
     if not (m.interactive and m.interactive.nfm_reply):
         return None
     reply, kapso = m.interactive.nfm_reply, m.kapso
-    response = (kapso.flow_response if kapso else None) or {}  # Kapso decodes response_json for us
+    response = (kapso.flow_response if kapso else None) or _decode(reply.response_json)
     return FlowReply(
         name=(kapso.flow_name if kapso else None) or reply.name,
         flow_token=(kapso.flow_token if kapso else None) or response.get("flow_token"),

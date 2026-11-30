@@ -224,3 +224,15 @@ def test_repr_hides_personal_data():
             text = repr(obj)
             for secret in secrets:
                 assert secret not in text, (type(obj).__name__, secret)
+
+
+def test_flow_reply_decodes_response_json_when_kapso_did_not():
+    message = fragment("flow_reply")
+    del message["kapso"]["flow_response"]
+    msg = one(message)
+    assert msg.content.response["appointment_date"] == "2024-01-15"
+
+
+def test_repr_hides_user_ids():
+    msg = one({"type": "text", "text": {"body": "x"}})
+    assert "US.13491208655302741918" not in repr(msg)

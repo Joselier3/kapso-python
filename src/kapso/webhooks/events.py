@@ -25,6 +25,7 @@ class _Event(BaseModel):
     name: str | None
     delivery_id: str | None  # the delivery, not the content: a batch fallback can resend under a new key
     phone_number_id: str | None
+    raw: Any = Field(default=None, repr=False)  # the wire payload: every field Kapso sent, modeled or not
 
     @property
     def dedup_key(self) -> str | None:
@@ -77,7 +78,7 @@ class StatusUpdate(_Event):
     conversation_id: str
     timestamp: datetime | None  # when this status happened, else the message's timestamp
     recipient_phone: str | None = Field(default=None, repr=False)
-    recipient_user_id: str | None = None
+    recipient_user_id: str | None = Field(default=None, repr=False)
     errors: list[StatusError] = []  # failed only
     billable: bool | None = None
     pricing_category: str | None = None  # "service", "marketing", "utility", ...
@@ -94,7 +95,7 @@ class ConversationEvent(_Event):
     status: str | None = None
     contact_name: str | None = Field(default=None, repr=False)
     phone: str | None = Field(default=None, repr=False)
-    user_id: str | None = None
+    user_id: str | None = Field(default=None, repr=False)
     messages_count: int | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
@@ -114,11 +115,11 @@ class ContactIdentityChanged(_Event):
 
     contact_id: str
     phone: str | None = Field(default=None, repr=False)
-    user_id: str | None = None
-    parent_user_id: str | None = None
+    user_id: str | None = Field(default=None, repr=False)
+    parent_user_id: str | None = Field(default=None, repr=False)
     username: str | None = Field(default=None, repr=False)
-    previous_user_id: str | None = None
-    previous_parent_user_id: str | None = None
+    previous_user_id: str | None = Field(default=None, repr=False)
+    previous_parent_user_id: str | None = Field(default=None, repr=False)
 
 
 class MarketingPreferenceChanged(_Event):
@@ -128,6 +129,7 @@ class MarketingPreferenceChanged(_Event):
     phone: str | None = Field(default=None, repr=False)
     status: str | None = None  # "stopped" | "resumed"
     previous_status: str | None = None
+    detail: str | None = Field(default=None, repr=False)  # why, in words
     occurred_at: datetime | None = None
     sequence: int | None = None  # apply only a sequence greater than the last one applied
 

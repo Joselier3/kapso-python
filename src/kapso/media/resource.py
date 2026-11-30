@@ -31,14 +31,17 @@ class MediaResource:
         `MediaChecksumMismatch` on a corrupt download, `KapsoError` when both paths fail.
         """
         try:
-            data = await self._fetch(media.url, max_bytes)
+            return self._verified(await self._fetch(media.url, max_bytes), media)
         except MediaTooLarge:
             raise
-        except KapsoError as primary:
+        except KapsoError as primary:  # includes a corrupt copy (MediaChecksumMismatch)
             if not media.media_id:
                 raise
             data = await self._fallback(media.media_id, phone_number_id, max_bytes, primary)
+            return self._verified(data, media)
 
+    @staticmethod
+    def _verified(data: bytes, media: Media) -> bytes:
         if media.sha256 and base64.b64encode(hashlib.sha256(data).digest()).decode() != media.sha256:
             raise MediaChecksumMismatch()
         return data

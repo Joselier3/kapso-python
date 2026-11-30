@@ -7,8 +7,8 @@ class KapsoError(Exception):
     `status_code` is the HTTP status, or None when the failure happened on our side (a network
     error, an oversized download). `code` is the provider's error code when there is one:
     Meta's numeric codes (e.g. 131047, 24-hour window closed) or Kapso's own strings
-    (e.g. "insufficient_credits"). The message never includes request headers, the API key,
-    or media URLs (they work without auth).
+    (e.g. "insufficient_credits"). The SDK never puts request headers, the API key or media
+    URLs in the message; for API errors, the message is the provider's text as returned.
     """
 
     def __init__(self, status_code: int | None, message: str, code: int | str | None = None):

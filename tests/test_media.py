@@ -120,9 +120,33 @@ async def test_network_error_has_no_url():
     assert info.value.__cause__ is None and info.value.__suppress_context__
 
 
-async def test_checksum_mismatch():
+async def test_checksum_mismatch_without_fallback():
     client, _ = client_for(lambda r: httpx.Response(200, content=b"tampered"))
     with pytest.raises(MediaChecksumMismatch):
+        await client.media.download(media(media_id=None), phone_number_id="P1")
+
+
+async def test_corrupt_primary_copy_falls_back_and_is_verified():
+    def handler(request):
+        if str(request.url) == PRIMARY:
+            return httpx.Response(200, content=b"corrupt copy")
+        if request.url.path == "/meta/whatsapp/v24.0/M1":
+            return httpx.Response(200, json={"download_url": FRESH})
+        return httpx.Response(200, content=DATA)
+
+    client, seen = client_for(handler)
+    assert await client.media.download(media(), phone_number_id="P1") == DATA
+    assert len(seen) == 3
+
+
+async def test_malformed_metadata_json_is_a_kapso_error():
+    def handler(request):
+        if str(request.url) == PRIMARY:
+            return httpx.Response(404)
+        return httpx.Response(200, content=b"<html>not json</html>")
+
+    client, _ = client_for(handler)
+    with pytest.raises(KapsoError):
         await client.media.download(media(), phone_number_id="P1")
 
 

@@ -59,10 +59,24 @@ SAFE_KEYS = {
     "type", "status", "previous_status", "direction", "origin", "processing_status", "kind",
     "mime_type", "content_type", "messaging_product", "recipient_type", "last_message_type",
     "ownership", "owner_role", "previous_ownership", "previous_owner_role", "source",
-    "category", "pricing_model", "subtype", "raw_type", "emoji",
-    "id", "event_id",  # after WAMID/UUID/media-ID mapping: what's left are app-defined IDs
-    "code", "title", "message", "details", "href",  # Meta's error objects and reply titles
+    "category", "pricing_model", "subtype", "raw_type", "emoji", "code",
 }  # fmt: skip
+# IDs and titles the app itself defined (reply buttons, list rows) are kept; other IDs get fakes.
+APP_DEFINED_PARENTS = {"button_reply", "list_reply", "reply", "rows", "sections"}
+ERROR_TEXT_KEYS = {"title", "message", "details", "href"}  # kept only inside Meta's `errors`
+
+
+def is_safe(path: tuple[str, ...], value: str) -> bool:
+    """True when a value can be published as it is. The privacy test uses the same rule."""
+    key = path[-1] if path else ""
+    parent = path[-2] if len(path) > 1 else ""
+    if key in SAFE_KEYS or TIMESTAMP_RE.match(value):
+        return True
+    if key in {"id", "title", "description"} and parent in APP_DEFINED_PARENTS:
+        return True
+    return key in ERROR_TEXT_KEYS and "errors" in path
+
+
 TIMESTAMP_RE = re.compile(r"^(\d{10}|\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)?)$")
 FREE_FORM_KEYS = {"metadata", "flow_response"}
 
@@ -114,8 +128,10 @@ class Sanitizer:
             return "BEGIN:VCARD\nVERSION:3.0\nFN:Test User\nEND:VCARD"
         if key == "response_json":
             return "{}"
-        if key in SAFE_KEYS or TIMESTAMP_RE.match(value):
+        if is_safe(path, value):
             return value
+        if key in {"id", "event_id", "customer_id"}:
+            return self.fake("id", value, "ID.TEST.{n}")
         if not value:
             return value  # keep "" so empty captions stay empty
         if key == "text" and parent == "transcript":

@@ -10,7 +10,7 @@ import pytest
 from conftest import DOCS, PUBLIC
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
-from sanitize_fixture import KEEP_HEADERS, SAFE_KEYS, TIMESTAMP_RE, sanitize_all  # noqa: E402
+from sanitize_fixture import KEEP_HEADERS, is_safe, sanitize_all  # noqa: E402
 
 PERSON_KEYS = {"from", "to", "wa_id", "phone_number", "phone", "recipient_id"}
 NAME_KEYS = {"contact_name", "profile_name", "display_name", "formatted_name"}
@@ -21,7 +21,7 @@ FICTIONAL_PHONE = re.compile(r"\+?1?(\d{3})?555\d{4,7}")
 # Every other string in a public fixture must look like one of the sanitizer's fakes.
 SANITIZED = re.compile(
     r"wamid\.TEST\.\d+|00000000-0000-4000-8000-\d{12}|1000000000\d{5}|1555000\d{4}|US\.(ENT\.)?0+\d+"
-    r"|@testuser\d+|Test .+|https://media\.example/\d+|MEDIA\.TEST\.\d+|dGVzdA==|file(\.\w+)?|\{\}"
+    r"|@testuser\d+|https://media\.example/\d+|MEDIA\.TEST\.\d+|ID\.TEST\.\d+|dGVzdA==|file(\.\w+)?|\{\}"
     r"|BEGIN:VCARD\nVERSION:3\.0\nFN:Test User\nEND:VCARD"
 )
 
@@ -32,9 +32,11 @@ def problems(value: Any, *, public: bool, path: tuple[str, ...] = ()) -> list[st
         return [p for k, v in value.items() for p in problems(v, public=public, path=(*path, k))]
     if isinstance(value, list):
         return [p for v in value for p in problems(v, public=public, path=path)]
+    key, where = path[-1] if path else "", ".".join(path)
+    if isinstance(value, int) and not isinstance(value, bool) and key in PERSON_KEYS:
+        value = str(value)  # a phone number sent as a number is still a phone number
     if not isinstance(value, str) or not value:
         return []
-    key, where = path[-1], ".".join(path)
     digits = re.sub(r"\D", "", value)
     if key in PERSON_KEYS and len(digits) >= 7 and not FICTIONAL_PHONE.fullmatch(value):
         return [f"{where}: phone number outside the fictional 555 range"]
@@ -46,7 +48,8 @@ def problems(value: Any, *, public: bool, path: tuple[str, ...] = ()) -> list[st
             return [f"{where}: media URL host not in {sorted(ALLOWED_HOSTS)}"]
     if public and value.startswith("wamid.") and not value.startswith("wamid.TEST."):
         return [f"{where}: a WAMID that isn't wamid.TEST.*"]
-    if public and key not in SAFE_KEYS and not TIMESTAMP_RE.match(value) and not SANITIZED.fullmatch(value):
+    placeholder = value in {f"Test {key}", "Test User", "Test Place", "Test transcript"}
+    if public and not is_safe(path, value) and not placeholder and not SANITIZED.fullmatch(value):
         return [f"{where}: a value the sanitizer didn't rewrite"]
     return []
 
@@ -71,6 +74,11 @@ def test_scanner_catches_a_real_looking_phone_number():
 def test_scanner_catches_meta_media_url_and_unsanitized_text():
     body = {"image": {"url": "https://lookaside.fbsbx.com/x"}, "text": {"body": "hola"}}
     assert len(problems(body, public=True)) == 2
+
+
+def test_scanner_catches_integer_phone_numbers_and_text_after_the_placeholder():
+    assert problems({"message": {"from": 19992340123}}, public=True)
+    assert problems({"text": {"body": "Test Ana Pérez"}}, public=True)
 
 
 def test_scanner_catches_values_under_keys_it_has_never_seen():

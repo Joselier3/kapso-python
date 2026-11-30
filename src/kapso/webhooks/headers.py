@@ -14,6 +14,13 @@ class UnsupportedPayloadVersion(Exception):
         self.version = version
 
 
+def _int_or_none(value: str | None) -> int | None:
+    try:
+        return int(value) if value is not None else None
+    except ValueError:
+        return None
+
+
 @dataclass(frozen=True)
 class WebhookHeaders:
     event: str | None  # X-Webhook-Event, e.g. "whatsapp.message.received"
@@ -28,12 +35,11 @@ class WebhookHeaders:
         """Read Kapso's headers from any mapping (a dict, Starlette's `request.headers`, ...).
         Header names are matched case-insensitively."""
         h = {k.lower(): v for k, v in headers.items()}
-        size = h.get("x-batch-size", "")
         return cls(
             event=h.get("x-webhook-event"),
             delivery_id=h.get("x-idempotency-key"),
             signature=h.get("x-webhook-signature"),
             payload_version=h.get("x-webhook-payload-version"),
             batch=h.get("x-webhook-batch", "").lower() == "true",
-            batch_size=int(size) if size.isdigit() else None,
+            batch_size=_int_or_none(h.get("x-batch-size")),
         )
