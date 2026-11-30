@@ -8,7 +8,7 @@ A Python SDK for [Kapso](https://kapso.ai) (WhatsApp Business), built from real 
 > Early and learning-driven (alpha): the API will change.
 
 ```bash
-uv add "kapso-python @ git+https://github.com/Joselier3/kapso-python"   # until the first PyPI release
+uv add kapso-python        # or: pip install kapso-python
 ```
 
 ```python

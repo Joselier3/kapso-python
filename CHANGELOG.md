@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.0a2] - 2026-11-30
+
+### Fixed
+- Cap dependencies at their current major versions (`httpx<1`, `pydantic<3`). With pre-releases
+  allowed (e.g. `uv add --prerelease=allow`), 0.1.0a1 could resolve httpx `1.0.devN`, which has no
+  `httpx.AsyncClient`, and fail on import.
+
+### Changed
+- Smaller source distribution: only the package, tests and docs.
+
 ## [0.1.0a1] - 2026-11-30
 
 First alpha.
